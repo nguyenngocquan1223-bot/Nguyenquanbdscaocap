@@ -127,3 +127,22 @@ body .qc-menu .qc-sms svg { background: #DDEBFF; fill: #0B5CD5 }
 body .qc-menu small { display: block; font-weight: 500; font-size: .82rem; color: #5A6670; margin-top: 2px }
 @keyframes qc-pop { from { opacity: 0; transform: scale(.92) } to { opacity: 1; transform: none } }
 @media (prefers-reduced-motion: reduce) { body .qc-menu { animation: none } }
+
+/* Tối ưu cụm liên hệ nổi trên điện thoại cho đỡ vướng:
+   nút nhỏ lại (46px), sát nhau hơn; nút "Nhận tư vấn" chỉ hiện khi đã cuộn qua màn đầu và đang cuộn lên;
+   cả cụm ẩn khi khách đang ở khung liên hệ/form hoặc chân trang (đã có nút ở đó). Điều khiển trong lead.js. */
+body .qc { transition: opacity .25s ease, transform .25s ease }
+body .qc.qc-off { opacity: 0; transform: translateY(16px); visibility: hidden; transition: opacity .25s ease, transform .25s ease, visibility 0s .25s }
+@media (max-width: 860px) {
+  body .qc { --qc-size: 46px; gap: 10px; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)) }
+  body .qc-dock { gap: 9px }
+  body .qc-btn { font-size: .78rem; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .4) }
+  body .qc-btn svg { width: 21px; height: 21px }
+  body .qc-fb svg { width: 25px; height: 25px }
+  body .qc-call::before { inset: -6px }
+  body .qc-cta { height: 44px; padding: 0 1.15rem; font-size: .9rem; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .4);
+    transition: opacity .2s ease, transform .2s ease }
+  body .qc:not(.qc-cta-on) .qc-cta { opacity: 0; transform: translateY(10px); pointer-events: none }
+}
+@media (max-width: 360px) { body .qc { --qc-size: 44px } body .qc-cta { font-size: .85rem; padding: 0 .9rem } }
+@media (prefers-reduced-motion: reduce) { body .qc, body .qc-cta { transition: none } }

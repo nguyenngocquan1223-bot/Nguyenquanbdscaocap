@@ -56,3 +56,29 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
   menu.addEventListener("click", function () { setTimeout(function () { open(false); }, 300); });
 })();
+
+/* Cụm liên hệ nổi (.qc): bớt vướng mắt trên điện thoại.
+   - Nút "Nhận tư vấn miễn phí" chỉ hiện sau khi cuộn qua màn đầu, ẩn khi đang cuộn xuống đọc, hiện lại khi cuộn lên.
+   - Cả cụm ẩn khi khung liên hệ/form hoặc chân trang đang hiện trên màn hình. */
+(function () {
+  var qc = document.querySelector(".qc");
+  if (!qc) return;
+  var lastY = window.scrollY, ticking = false;
+  function onScroll() {
+    var y = window.scrollY, down = y > lastY + 4, up = y < lastY - 4;
+    if (y < window.innerHeight * 0.8 || down) qc.classList.remove("qc-cta-on");
+    else if (up) qc.classList.add("qc-cta-on");
+    if (down || up) lastY = y;
+    ticking = false;
+  }
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  if (!("IntersectionObserver" in window)) return;
+  var seen = new Set();
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+    var off = seen.size > 0;
+    qc.classList.toggle("qc-off", off);
+    if (off) { var m = document.getElementById("qc-menu"); if (m && !m.hidden) { m.hidden = true; var b = qc.querySelector(".qc-call"); b && b.setAttribute("aria-expanded", "false"); } }
+  }, { threshold: 0.15 });
+  ["#lien-he", "footer"].forEach(function (s) { var el = document.querySelector(s); el && io.observe(el); });
+})();
