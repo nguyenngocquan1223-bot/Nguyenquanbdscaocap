@@ -87,3 +87,9 @@ body .fee-t tr.sum td { font-weight: 700 }
 body .dmvl-t th:last-child, body .dmvl-t td:last-child { text-align: left; white-space: normal }
 body .dmvl-t td { vertical-align: top; font-size: .9rem }
 @media (max-width: 640px) { body .dmvl-t { min-width: 560px } }
+
+/* Logo thương hiệu (brand/logo/): icon NQ mái nhà bên trái tên, giữ màu chữ theo giao diện từng trang */
+body .brand { display: flex; align-items: center; gap: .6rem }
+body .brand .brand-mark { width: 2.5rem; height: 2.5rem; flex: none; border-radius: 11px; -webkit-text-fill-color: initial }
+body .brand .brand-txt { display: block; text-transform: uppercase; letter-spacing: .02em }
+@media (max-width: 700px) { body .brand .brand-mark { width: 2.1rem; height: 2.1rem; border-radius: 9px } body .brand { gap: .5rem } }
