@@ -82,3 +82,40 @@
   }, { threshold: 0.15 });
   ["#lien-he", "footer"].forEach(function (s) { var el = document.querySelector(s); el && io.observe(el); });
 })();
+
+/* Đặt cụm liên hệ nổi (.qc) ngay trên biểu tượng "Powered by Netlify" (Netlify tự chèn iframe #nl-badge-frame ở góc
+   phải dưới với gói miễn phí). Đo vị trí thật của biểu tượng thay vì đoán; khách bấm tắt biểu tượng thì cụm nút hạ sát đáy. */
+(function () {
+  var qc = document.querySelector(".qc");
+  if (!qc) return;
+  var GAP = 10, BASE = "calc(env(safe-area-inset-bottom, 0px) + 16px)", last = "", watched = null, ro = null, mo = null;
+  function badge(f) {
+    if (!f || !f.isConnected) return null;
+    var s = getComputedStyle(f), r = f.getBoundingClientRect();
+    if (s.display === "none" || s.visibility === "hidden" || +s.opacity === 0 || r.height < 4 || r.width < 4) return null;
+    // chỉ tính khi biểu tượng nằm ở nửa dưới màn hình và lấn vào cột nút bên phải
+    if (r.top < window.innerHeight / 2 || r.right < window.innerWidth - 120) return null;
+    return r;
+  }
+  function watch(f) {
+    if (f === watched) return;
+    if (ro) ro.disconnect();
+    if (mo) mo.disconnect();
+    watched = f;
+    if (!f) return;
+    if ("ResizeObserver" in window) { ro = new ResizeObserver(soon); ro.observe(f); }
+    mo = new MutationObserver(soon); mo.observe(f, { attributes: true });
+  }
+  function place() {
+    var f = document.getElementById("nl-badge-frame");
+    watch(f);
+    var r = badge(f), v = r ? Math.ceil(window.innerHeight - r.top + GAP) + "px" : BASE;
+    if (v !== last) { last = v; qc.style.setProperty("--qc-bottom", v); }
+  }
+  var t; function soon() { clearTimeout(t); t = setTimeout(place, 60); }
+  // biểu tượng được chèn hoặc gỡ ở cấp <body>
+  new MutationObserver(soon).observe(document.body, { childList: true });
+  window.addEventListener("resize", soon);
+  window.addEventListener("load", place);
+  place();
+})();

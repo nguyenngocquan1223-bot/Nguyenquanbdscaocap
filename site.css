@@ -53,11 +53,6 @@ body .leadform .hp { position: absolute; left: -9999px; width: 1px; height: 1px;
   body .leadform { grid-template-columns: 1fr; padding: 1.1rem }
 }
 
-/* Nút Zalo / gọi nổi trên máy tính: nằm trên biểu tượng "Powered by Netlify" ở góc phải dưới */
-@media (min-width: 861px) {
-  body .float-contact { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) }
-}
-
 /* Mục "Phí quản lý vận hành" (#phi-van-hanh) */
 body .fee-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start }
 body .fee-free { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; display: grid; gap: .3rem }
@@ -84,10 +79,12 @@ body .brand .brand-txt { display: block; text-transform: uppercase; letter-spaci
 
 /* Cụm liên hệ nổi (mọi trang): nút tròn Facebook, Zalo, Gọi xếp dọc bên phải;
    trên điện thoại thêm nút "Nhận tư vấn miễn phí" bên trái, cùng hàng với nút Gọi.
-   Đặt cao hơn đáy 76px để không bị biểu tượng "Powered by Netlify" (64px, góc phải dưới) che. */
+   Vị trí đáy (--qc-bottom) do lead.js đặt: đứng ngay trên biểu tượng "Powered by Netlify" (iframe #nl-badge-frame,
+   góc phải dưới, gói miễn phí không tắt được) nếu nó đang hiện, còn không thì sát đáy 16px.
+   Chưa chạy JavaScript thì mặc định cao 76px để chắc chắn không bị biểu tượng che. */
 body .qc { --qc-gold: #D9B886; --qc-ink: #0E2230; --qc-size: 56px; position: fixed; z-index: 30;
   left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px));
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; pointer-events: none }
+  bottom: var(--qc-bottom, calc(env(safe-area-inset-bottom, 0px) + 76px)); display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; pointer-events: none }
 body .qc a { pointer-events: auto; text-decoration: none; -webkit-tap-highlight-color: transparent }
 body .qc-dock { display: grid; gap: 12px; margin-left: auto }
 body .qc-btn { width: var(--qc-size); height: var(--qc-size); border-radius: 50%; display: grid; place-items: center; color: #fff;
@@ -106,7 +103,7 @@ body .qc-cta { display: none; align-items: center; justify-content: center; heig
 body .qc a:focus-visible { outline: 3px solid var(--qc-ink); outline-offset: 3px }
 @media (max-width: 860px) { body .qc-cta { display: inline-flex; flex: 0 1 auto; min-width: 0 } }
 @media (max-width: 360px) { body .qc { --qc-size: 50px } body .qc-cta { padding: 0 1.1rem; font-size: .92rem } }
-@media (min-width: 861px) { body .qc { left: auto; bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 24px)); right: max(24px, env(safe-area-inset-right, 0px)) } }
+@media (min-width: 861px) { body .qc { left: auto; right: max(24px, env(safe-area-inset-right, 0px)) } }
 
 /* Mạng xã hội: chân trang và khung liên hệ trang chủ */
 body .site-foot .fsocial { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .2rem }
