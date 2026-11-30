@@ -33,3 +33,89 @@
     });
   });
 })();
+
+/* Nút Gọi trong cụm liên hệ nổi (.qc): bấm mở menu "Gọi điện / Nhắn tin SMS".
+   Tin SMS soạn sẵn kèm tên dự án của trang. Không có JavaScript thì nút vẫn gọi thẳng. */
+(function () {
+  var btn = document.querySelector(".qc-call[aria-controls]");
+  var menu = btn && document.getElementById(btn.getAttribute("aria-controls"));
+  if (!menu) return;
+  var sms = menu.querySelector(".qc-sms");
+  var tag = document.querySelector(".brand small");
+  var duAn = tag && !/bất động sản/i.test(tag.textContent) ? " dự án " + tag.textContent.trim() : " căn hộ";
+  // "?&body=" mở được khung soạn tin có sẵn nội dung trên cả iPhone và Android
+  if (sms) sms.href = "sms:0929599292?&body=" + encodeURIComponent("Chào anh Quân, tôi cần tư vấn" + duAn + ".");
+
+  function open(v) {
+    menu.hidden = !v;
+    btn.setAttribute("aria-expanded", v ? "true" : "false");
+    if (v) menu.querySelector("a").focus({ preventScroll: true });
+  }
+  btn.addEventListener("click", function (e) { e.preventDefault(); open(menu.hidden); });
+  document.addEventListener("click", function (e) { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) open(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
+  menu.addEventListener("click", function () { setTimeout(function () { open(false); }, 300); });
+})();
+
+/* Cụm liên hệ nổi (.qc): bớt vướng mắt trên điện thoại.
+   - Nút "Nhận tư vấn miễn phí" chỉ hiện sau khi cuộn qua màn đầu, ẩn khi đang cuộn xuống đọc, hiện lại khi cuộn lên.
+   - Cả cụm ẩn khi khung liên hệ/form hoặc chân trang đang hiện trên màn hình. */
+(function () {
+  var qc = document.querySelector(".qc");
+  if (!qc) return;
+  var lastY = window.scrollY, ticking = false;
+  function onScroll() {
+    var y = window.scrollY, down = y > lastY + 4, up = y < lastY - 4;
+    if (y < window.innerHeight * 0.8 || down) qc.classList.remove("qc-cta-on");
+    else if (up) qc.classList.add("qc-cta-on");
+    if (down || up) lastY = y;
+    ticking = false;
+  }
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  if (!("IntersectionObserver" in window)) return;
+  var seen = new Set();
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+    var off = seen.size > 0;
+    qc.classList.toggle("qc-off", off);
+    if (off) { var m = document.getElementById("qc-menu"); if (m && !m.hidden) { m.hidden = true; var b = qc.querySelector(".qc-call"); b && b.setAttribute("aria-expanded", "false"); } }
+  }, { threshold: 0.15 });
+  ["#lien-he", "footer"].forEach(function (s) { var el = document.querySelector(s); el && io.observe(el); });
+})();
+
+/* Đặt cụm liên hệ nổi (.qc) ngay trên biểu tượng "Powered by Netlify" (Netlify tự chèn iframe #nl-badge-frame ở góc
+   phải dưới với gói miễn phí). Đo vị trí thật của biểu tượng thay vì đoán; khách bấm tắt biểu tượng thì cụm nút hạ sát đáy. */
+(function () {
+  var qc = document.querySelector(".qc");
+  if (!qc) return;
+  var GAP = 10, BASE = "calc(env(safe-area-inset-bottom, 0px) + 16px)", last = "", watched = null, ro = null, mo = null;
+  function badge(f) {
+    if (!f || !f.isConnected) return null;
+    var s = getComputedStyle(f), r = f.getBoundingClientRect();
+    if (s.display === "none" || s.visibility === "hidden" || +s.opacity === 0 || r.height < 4 || r.width < 4) return null;
+    // chỉ tính khi biểu tượng nằm ở nửa dưới màn hình và lấn vào cột nút bên phải
+    if (r.top < window.innerHeight / 2 || r.right < window.innerWidth - 120) return null;
+    return r;
+  }
+  function watch(f) {
+    if (f === watched) return;
+    if (ro) ro.disconnect();
+    if (mo) mo.disconnect();
+    watched = f;
+    if (!f) return;
+    if ("ResizeObserver" in window) { ro = new ResizeObserver(soon); ro.observe(f); }
+    mo = new MutationObserver(soon); mo.observe(f, { attributes: true });
+  }
+  function place() {
+    var f = document.getElementById("nl-badge-frame");
+    watch(f);
+    var r = badge(f), v = r ? Math.ceil(window.innerHeight - r.top + GAP) + "px" : BASE;
+    if (v !== last) { last = v; qc.style.setProperty("--qc-bottom", v); }
+  }
+  var t; function soon() { clearTimeout(t); t = setTimeout(place, 60); }
+  // biểu tượng được chèn hoặc gỡ ở cấp <body>
+  new MutationObserver(soon).observe(document.body, { childList: true });
+  window.addEventListener("resize", soon);
+  window.addEventListener("load", place);
+  place();
+})();

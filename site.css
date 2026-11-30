@@ -1,20 +1,8 @@
 /* Phần dùng chung cho mọi trang, nạp sau CSS riêng của từng trang.
    Tiền tố "body" để chắc chắn ghi đè được CSS nội tuyến. */
 
-/* Thanh Gọi / Zalo trên điện thoại: nổi cao hơn đáy màn hình
-   để không bị biểu tượng "Powered by Netlify" (gói miễn phí, cao 64px ở góc phải dưới) che mất nút Zalo. */
+/* Chừa chỗ cho cụm nút liên hệ nổi ở đáy màn hình điện thoại */
 @media (max-width: 860px) {
-  body .fab {
-    left: max(12px, env(safe-area-inset-left, 0px));
-    right: max(12px, env(safe-area-inset-right, 0px));
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .35);
-  }
-  body .fab a { border-top: 0 }
   body footer { padding-bottom: 10rem }
   /* Menu cuộn ngang: làm mờ mép phải để khách biết còn mục phía sau */
   body .links {
@@ -65,11 +53,6 @@ body .leadform .hp { position: absolute; left: -9999px; width: 1px; height: 1px;
   body .leadform { grid-template-columns: 1fr; padding: 1.1rem }
 }
 
-/* Nút Zalo / gọi nổi trên máy tính: nằm trên biểu tượng "Powered by Netlify" ở góc phải dưới */
-@media (min-width: 861px) {
-  body .float-contact { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) }
-}
-
 /* Mục "Phí quản lý vận hành" (#phi-van-hanh) */
 body .fee-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start }
 body .fee-free { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; display: grid; gap: .3rem }
@@ -93,3 +76,70 @@ body .brand { display: flex; align-items: center; gap: .6rem }
 body .brand .brand-mark { width: 2.5rem; height: 2.5rem; flex: none; border-radius: 11px; -webkit-text-fill-color: initial }
 body .brand .brand-txt { display: block; text-transform: uppercase; letter-spacing: .02em }
 @media (max-width: 700px) { body .brand .brand-mark { width: 2.1rem; height: 2.1rem; border-radius: 9px } body .brand { gap: .5rem } }
+
+/* Cụm liên hệ nổi (mọi trang): nút tròn Facebook, Zalo, Gọi xếp dọc bên phải;
+   trên điện thoại thêm nút "Nhận tư vấn miễn phí" bên trái, cùng hàng với nút Gọi.
+   Vị trí đáy (--qc-bottom) do lead.js đặt: đứng ngay trên biểu tượng "Powered by Netlify" (iframe #nl-badge-frame,
+   góc phải dưới, gói miễn phí không tắt được) nếu nó đang hiện, còn không thì sát đáy 16px.
+   Chưa chạy JavaScript thì mặc định cao 76px để chắc chắn không bị biểu tượng che. */
+body .qc { --qc-gold: #D9B886; --qc-ink: #0E2230; --qc-size: 56px; position: fixed; z-index: 30;
+  left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: var(--qc-bottom, calc(env(safe-area-inset-bottom, 0px) + 76px)); display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; pointer-events: none }
+body .qc a { pointer-events: auto; text-decoration: none; -webkit-tap-highlight-color: transparent }
+body .qc-dock { display: grid; gap: 12px; margin-left: auto }
+body .qc-btn { width: var(--qc-size); height: var(--qc-size); border-radius: 50%; display: grid; place-items: center; color: #fff;
+  font: 800 .95rem/1 var(--f-body, system-ui, sans-serif); box-shadow: 0 10px 22px -8px rgba(0, 0, 0, .45); transition: transform .2s ease }
+body .qc-btn:hover { transform: scale(1.07) }
+body .qc-btn svg { width: 26px; height: 26px; fill: currentColor }
+body .qc-zalo { background: #0068FF }
+body .qc-fb { background: #1877F2 }
+body .qc-fb svg { width: 30px; height: 30px }
+body .qc-call { background: var(--qc-gold); color: var(--qc-ink); position: relative }
+body .qc-call::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: color-mix(in srgb, var(--qc-gold) 38%, transparent); z-index: -1; animation: qc-pulse 1.8s ease-out infinite }
+@keyframes qc-pulse { 0% { transform: scale(.82); opacity: 1 } 100% { transform: scale(1.3); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { body .qc-call::before { animation: none; opacity: .6 } }
+body .qc-cta { display: none; align-items: center; justify-content: center; height: var(--qc-size); padding: 0 1.6rem; border-radius: 999px;
+  background: var(--qc-gold); color: var(--qc-ink); font: 700 1.02rem/1 var(--f-body, system-ui, sans-serif); white-space: nowrap; box-shadow: 0 10px 22px -8px rgba(0, 0, 0, .45) }
+body .qc a:focus-visible { outline: 3px solid var(--qc-ink); outline-offset: 3px }
+@media (max-width: 860px) { body .qc-cta { display: inline-flex; flex: 0 1 auto; min-width: 0 } }
+@media (max-width: 360px) { body .qc { --qc-size: 50px } body .qc-cta { padding: 0 1.1rem; font-size: .92rem } }
+@media (min-width: 861px) { body .qc { left: auto; right: max(24px, env(safe-area-inset-right, 0px)) } }
+
+/* Mạng xã hội: chân trang và khung liên hệ trang chủ */
+body .site-foot .fsocial { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .2rem }
+body .site-foot .fsocial a, body .csocial .btn { display: inline-flex; align-items: center; gap: .45rem }
+body .site-foot .fsocial svg, body .csocial svg { width: 18px; height: 18px; fill: currentColor; flex: none }
+body .csocial { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem }
+
+/* Nút Gọi mở menu nhỏ: Gọi điện / Nhắn SMS (qc-menu, điều khiển trong lead.js; tắt JavaScript thì bấm là gọi luôn) */
+body .qc-callwrap { position: relative; display: grid }
+body .qc-menu { position: absolute; right: calc(100% + 12px); bottom: 0; z-index: 2; display: grid; min-width: 200px; padding: 6px;
+  background: #fff; color: #0E2230; border-radius: 16px; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .45); pointer-events: auto;
+  transform-origin: right bottom; animation: qc-pop .16s ease-out }
+body .qc-menu[hidden] { display: none }
+body .qc-menu a { display: flex; align-items: center; gap: .75rem; padding: .7rem .8rem; border-radius: 11px; color: #0E2230; font: 700 1rem/1.2 var(--f-body, system-ui, sans-serif) }
+body .qc-menu a:hover, body .qc-menu a:focus-visible { background: #F3EEE4; outline: none }
+body .qc-menu svg { width: 22px; height: 22px; fill: #0E2230; flex: none; padding: 8px; box-sizing: content-box; border-radius: 50%; background: #D9B886 }
+body .qc-menu .qc-sms svg { background: #DDEBFF; fill: #0B5CD5 }
+body .qc-menu small { display: block; font-weight: 500; font-size: .82rem; color: #5A6670; margin-top: 2px }
+@keyframes qc-pop { from { opacity: 0; transform: scale(.92) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { body .qc-menu { animation: none } }
+
+/* Tối ưu cụm liên hệ nổi trên điện thoại cho đỡ vướng:
+   nút nhỏ lại (46px), sát nhau hơn; nút "Nhận tư vấn" chỉ hiện khi đã cuộn qua màn đầu và đang cuộn lên;
+   cả cụm ẩn khi khách đang ở khung liên hệ/form hoặc chân trang (đã có nút ở đó). Điều khiển trong lead.js. */
+body .qc { transition: opacity .25s ease, transform .25s ease }
+body .qc.qc-off { opacity: 0; transform: translateY(16px); visibility: hidden; transition: opacity .25s ease, transform .25s ease, visibility 0s .25s }
+@media (max-width: 860px) {
+  body .qc { --qc-size: 46px; gap: 10px; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)) }
+  body .qc-dock { gap: 9px }
+  body .qc-btn { font-size: .78rem; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .4) }
+  body .qc-btn svg { width: 21px; height: 21px }
+  body .qc-fb svg { width: 25px; height: 25px }
+  body .qc-call::before { inset: -6px }
+  body .qc-cta { height: 44px; padding: 0 1.15rem; font-size: .9rem; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .4);
+    transition: opacity .2s ease, transform .2s ease }
+  body .qc:not(.qc-cta-on) .qc-cta { opacity: 0; transform: translateY(10px); pointer-events: none }
+}
+@media (max-width: 360px) { body .qc { --qc-size: 44px } body .qc-cta { font-size: .85rem; padding: 0 .9rem } }
+@media (prefers-reduced-motion: reduce) { body .qc, body .qc-cta { transition: none } }
