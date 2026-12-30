@@ -6,3 +6,9 @@
   # Chỉ build bản production. Netlify bỏ qua build khi lệnh ignore trả về exit 0,
   # nên deploy preview (PR) và branch deploy sẽ bị huỷ để tiết kiệm credits.
   ignore = "[ \"$CONTEXT\" = \"deploy-preview\" ] || [ \"$CONTEXT\" = \"branch-deploy\" ]"
+
+# Ảnh ít thay đổi: trình duyệt giữ lại 7 ngày. Khi thay ảnh, nên đặt tên file mới để khách thấy ngay.
+[[headers]]
+  for = "/*.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
