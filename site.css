@@ -185,3 +185,5 @@ body .pcard .sold { position: absolute; top: .75rem; left: .75rem; padding: .3re
 .ut .mbt-tabs { margin-bottom: 1rem }
 .ut-p img { background: #fff }
 @media (min-width: 761px) { .gal.ut-3 { grid-template-columns: repeat(3, 1fr) } }
+/* Layout căn: ảnh cùng chiều cao để các thẻ thẳng hàng, bấm ảnh để phóng to */
+.ut-3 img { height: 340px; object-fit: contain; }
