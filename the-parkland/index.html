@@ -685,7 +685,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
       </div>
     </div>
     <p class="note">Hành lang căn hộ rộng 1,6 m, sảnh thang máy 2,8 m. Hành lang thông gió tự nhiên, sảnh lễ tân có điều hòa. Máy phát dự phòng cho khu công cộng và đèn trong căn hộ. Mỗi tầng có phòng thu gom rác riêng.</p>
-    <h3 style="margin:2rem 0 0">Phân khu Forest Garden</h3><figure class="mapfig" style="margin-top:.8rem"><img class="zoomable" src="forest-garden-quy-mo.webp" alt="Phân khu Forest Garden: 2 tòa, 9 thang máy mỗi tòa, 35 tầng nổi, 2 tầng hầm, 1.390 căn, sở hữu lâu dài; Studio đến Penthouse, shophouse khối đế" width="2000" height="1414" loading="lazy" srcset="forest-garden-quy-mo-960.webp 960w, forest-garden-quy-mo.webp 2000w" sizes="(max-width: 860px) 72vw, 1046px"><figcaption>Quy mô phân khu Forest Garden · tài liệu bán hàng</figcaption></figure><figure class="mapfig" style="margin-top:1.5rem"><img class="zoomable" src="forest-garden.webp" alt="Forest Garden: công viên nội khu 7.000 m², mật độ xây dựng 31,7%, cảnh quan khoảng 12.500 m², hướng hồ trung tâm" width="2000" height="1414" loading="lazy" srcset="forest-garden-960.webp 960w, forest-garden.webp 2000w" sizes="(max-width: 860px) 72vw, 1046px"><figcaption>Forest Garden hướng công viên và hồ trung tâm</figcaption></figure>
+    <h3 style="margin:2rem 0 .8rem">Tổng mặt bằng các tòa</h3><figure class="mapfig" style="max-width:820px;margin-left:auto;margin-right:auto"><img class="zoomable" src="tmb.webp" alt="Mặt bằng tổng The ParkLand: tòa P1, P2, P3, P5, P6, P8 và M1, M2, M3, kèm số căn từng tòa · bấm để phóng to" loading="lazy" width="1286" height="1458" srcset="tmb-960.webp 960w, tmb.webp 1286w" sizes="(max-width: 860px) 72vw, 1046px"><figcaption>Mặt bằng tổng The ParkLand: tòa P1, P2, P3, P5, P6, P8 và M1, M2, M3, kèm số căn từng tòa · bấm để phóng to</figcaption></figure><h3 style="margin:2rem 0 0">Phân khu Forest Garden</h3><figure class="mapfig" style="margin-top:.8rem"><img class="zoomable" src="forest-garden-quy-mo.webp" alt="Phân khu Forest Garden: 2 tòa, 9 thang máy mỗi tòa, 35 tầng nổi, 2 tầng hầm, 1.390 căn, sở hữu lâu dài; Studio đến Penthouse, shophouse khối đế" width="2000" height="1414" loading="lazy" srcset="forest-garden-quy-mo-960.webp 960w, forest-garden-quy-mo.webp 2000w" sizes="(max-width: 860px) 72vw, 1046px"><figcaption>Quy mô phân khu Forest Garden · tài liệu bán hàng</figcaption></figure><figure class="mapfig" style="margin-top:1.5rem"><img class="zoomable" src="forest-garden.webp" alt="Forest Garden: công viên nội khu 7.000 m², mật độ xây dựng 31,7%, cảnh quan khoảng 12.500 m², hướng hồ trung tâm" width="2000" height="1414" loading="lazy" srcset="forest-garden-960.webp 960w, forest-garden.webp 2000w" sizes="(max-width: 860px) 72vw, 1046px"><figcaption>Forest Garden hướng công viên và hồ trung tâm</figcaption></figure>
   </div>
 </section>
 
@@ -928,7 +928,7 @@ document.querySelectorAll(".lo3-wrap").forEach(function (w) {
   var tabs = w.querySelectorAll(".tab");
   function show(t) {
     tabs.forEach(function (x) { x.setAttribute("aria-selected", x === t ? "true" : "false"); });
-    img.src = t.dataset.img; img.alt = "Layout căn " + t.dataset.name;
+    if (img.getAttribute("src") !== t.dataset.img) img.removeAttribute("srcset"); img.src = t.dataset.img; img.alt = "Layout căn " + t.dataset.name;
     name.textContent = t.dataset.name; a1.textContent = t.dataset.a1 || "–"; a2.textContent = t.dataset.a2 || "–"; note.textContent = t.dataset.note || "";
   }
   tabs.forEach(function (t) { t.addEventListener("click", function () { show(t); }); });
@@ -940,7 +940,7 @@ document.querySelectorAll(".lo3-wrap").forEach(function (w) {
 <script>
 (function(){document.querySelectorAll('.mbt').forEach(function(box){
  var img=box.querySelector('.mbt-fig img'),cap=box.querySelector('.mbt-fig figcaption'),groups=box.querySelectorAll('.mbt-group');
- function show(b){box.querySelectorAll('.mbt-floors button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});img.src=b.dataset.src;img.alt=b.dataset.cap;cap.textContent=b.dataset.cap+' · bấm ảnh để phóng to'}
+ function show(b){box.querySelectorAll('.mbt-floors button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});img.removeAttribute('srcset');img.src=b.dataset.src;img.alt=b.dataset.cap;cap.textContent=b.dataset.cap+' · bấm ảnh để phóng to'}
  box.querySelectorAll('.mbt-tabs button').forEach(function(t,i){t.addEventListener('click',function(){
   box.querySelectorAll('.mbt-tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===t)});
   groups.forEach(function(g,j){g.hidden=i!==j});show(groups[i].querySelector('button'))})});

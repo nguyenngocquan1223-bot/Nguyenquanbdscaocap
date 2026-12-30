@@ -170,3 +170,18 @@ body .resale b { font-size: 1.1rem }
 body .resale p { color: var(--muted); font-size: .95rem; margin: 0 }
 body .pcard { position: relative }
 body .pcard .sold { position: absolute; top: .75rem; left: .75rem; padding: .3rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 800; background: #7A2E12; color: #FFFFFF; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .6) }
+/* Chọn tòa, chọn tầng, chọn loại căn (layout.js) */
+.mbt-tabs, .mbt-floors { display: flex; flex-wrap: wrap; gap: .5rem }
+.mbt-floors { margin: .8rem 0 1rem }
+.mbt-group { display: flex; flex-wrap: wrap; gap: .5rem }
+.mbt-group[hidden], .ut-p[hidden] { display: none }
+.mbt-tabs button, .mbt-floors button { font-family: inherit; font-weight: 700; font-size: .95rem; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: .5rem 1rem; cursor: pointer; min-height: 44px }
+.mbt-floors button { font-weight: 600; font-size: .88rem; padding: .4rem .85rem; min-height: 40px }
+.mbt-tabs button[aria-pressed="true"], .mbt-floors button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink) }
+.mbt-tabs small { font-weight: 600; opacity: .8; margin-left: .3rem }
+.mbt-fig { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+.mbt-fig img { width: 100%; height: auto; display: block; cursor: zoom-in }
+.mbt-fig figcaption { padding: .6rem .9rem; font-size: .88rem; color: var(--muted); background: var(--surface) }
+.ut .mbt-tabs { margin-bottom: 1rem }
+.ut-p img { background: #fff }
+@media (min-width: 761px) { .gal.ut-3 { grid-template-columns: repeat(3, 1fr) } }

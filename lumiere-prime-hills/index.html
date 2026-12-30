@@ -810,7 +810,7 @@ document.querySelectorAll(".lo3-wrap").forEach(function (w) {
   var tabs = w.querySelectorAll(".tab");
   function show(t) {
     tabs.forEach(function (x) { x.setAttribute("aria-selected", x === t ? "true" : "false"); });
-    img.src = t.dataset.img; img.alt = "Layout căn " + t.dataset.name;
+    if (img.getAttribute("src") !== t.dataset.img) img.removeAttribute("srcset"); img.src = t.dataset.img; img.alt = "Layout căn " + t.dataset.name;
     name.textContent = t.dataset.name; a1.textContent = t.dataset.a1 || "–"; a2.textContent = t.dataset.a2 || "–"; note.textContent = t.dataset.note || "";
   }
   tabs.forEach(function (t) { t.addEventListener("click", function () { show(t); }); });

@@ -29,6 +29,13 @@
 .pc-sum span { font-size: .78rem; color: var(--ink-2); font-weight: 600 }
 .pc-sum b { font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--ink) }
 .pc-sum .bank b { color: var(--pc-gold) }
+.paycalc .pc-plan .pc-sum .tot { background: color-mix(in srgb, var(--gold) 18%, transparent); border-color: color-mix(in srgb, var(--gold) 60%, transparent) }
+.pc-sum .tot b { font-weight: 800 }
+.pc-promo { grid-column: 1 / -1; border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem }
+.pc-promo legend { font-size: .88rem; font-weight: 700; padding: 0; margin-bottom: .35rem }
+.pc-top .pc-promo label { display: flex; align-items: center; gap: .45rem; min-height: 36px; font-weight: 500; font-size: .9rem; cursor: pointer }
+.pc-promo input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent) }
+.pc-promo + .pc-quick { grid-column: 1 / -1 }
 /* Dòng thời gian: điện thoại xếp dọc, máy tính nằm ngang */
 .tl { list-style: none; margin: 0; padding: 0; display: grid; min-width: 0 }
 .tl-step { position: relative; display: grid; grid-template-columns: 1.4rem 5.4rem minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: .55rem; row-gap: .1rem; padding: .6rem 0; align-items: start }

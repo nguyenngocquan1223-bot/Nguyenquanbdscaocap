@@ -820,7 +820,7 @@ document.querySelectorAll(".lo3-wrap").forEach(function (w) {
   var tabs = w.querySelectorAll(".tab");
   function show(t) {
     tabs.forEach(function (x) { x.setAttribute("aria-selected", x === t ? "true" : "false"); });
-    img.src = t.dataset.img; img.alt = "Layout căn " + t.dataset.name;
+    if (img.getAttribute("src") !== t.dataset.img) img.removeAttribute("srcset"); img.src = t.dataset.img; img.alt = "Layout căn " + t.dataset.name;
     name.textContent = t.dataset.name; a1.textContent = t.dataset.a1 || "–"; a2.textContent = t.dataset.a2 || "–"; note.textContent = t.dataset.note || "";
   }
   tabs.forEach(function (t) { t.addEventListener("click", function () { show(t); }); });
@@ -831,7 +831,7 @@ document.querySelectorAll(".lo3-wrap").forEach(function (w) {
 <script src="/pay.js" defer></script>
 <script>(function(){document.querySelectorAll('.mbt').forEach(function(box){
  var img=box.querySelector('.mbt-fig img'),cap=box.querySelector('.mbt-fig figcaption'),groups=box.querySelectorAll('.mbt-group');
- function show(b){box.querySelectorAll('.mbt-floors button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});img.src=b.dataset.src;img.alt=b.dataset.cap;cap.textContent=b.dataset.cap+' · bấm ảnh để phóng to'}
+ function show(b){box.querySelectorAll('.mbt-floors button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});img.removeAttribute('srcset');img.src=b.dataset.src;img.alt=b.dataset.cap;cap.textContent=b.dataset.cap+' · bấm ảnh để phóng to'}
  box.querySelectorAll('.mbt-tabs button').forEach(function(t,i){t.addEventListener('click',function(){
   box.querySelectorAll('.mbt-tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===t)});
   groups.forEach(function(g,j){g.hidden=i!==j});show(groups[i].querySelector('button'))})});

@@ -6,9 +6,9 @@
 //   phase    – bảng so sánh các phương án theo mốc + bảng chi tiết (Iconia LakeSide)
 //   mik      – các phương án đặt cạnh nhau để so sánh (dự án MIK Group)
 (function () {
-  function fmt(v) {
+  function fmt(v, digits) {
     v = Math.round(v);
-    if (Math.abs(v) >= 1e9) return (v / 1e9).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + " tỷ";
+    if (Math.abs(v) >= 1e9) return (v / 1e9).toLocaleString("vi-VN", { maximumFractionDigits: digits || 2 }) + " tỷ";
     if (Math.abs(v) >= 1e6) return Math.round(v / 1e6).toLocaleString("vi-VN") + " triệu";
     return v.toLocaleString("vi-VN") + " đ";
   }
@@ -31,9 +31,11 @@
     if (/^(ký|ngày|trong 7 ngày|khi ký|đặt cọc)/i.test(when)) return "sign";
     return "pre";
   }
-  function dateOf(s) {
-    var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
-    return m ? new Date(+m[3], m[2] - 1, +m[1]) : null;
+  function dateOf(s, last) {
+    var m = s.match(/\d{1,2}\/\d{1,2}\/\d{4}/g);
+    if (!m) return null;
+    m = m[last ? m.length - 1 : 0].split("/");
+    return new Date(+m[2], m[1] - 1, +m[0]);
   }
 
   function read(plan) {
@@ -45,14 +47,20 @@
         kpbt: st.hasAttribute("data-kpbt"), cash: st.getAttribute("data-cash") !== "0",
         na: st.hasAttribute("data-na") ? (st.getAttribute("data-na") || "Theo thông báo của CĐT") : null,
         bank: st.classList.contains("bank"), m: st.getAttribute("data-m"), every: num(st, "data-every", 1),
-        ph: phaseOf(when, st), date: dateOf(when)
+        ph: phaseOf(when, st), date: dateOf(when, num(st, "data-n", 1) > 1)
       };
     });
   }
 
-  function compute(plan, price, steps) {
-    var disc = num(plan, "data-disc", 0), up = num(plan, "data-up", 0), kp = num(plan, "data-kpbt", 0.02);
-    var net = price * (1 - disc + up), fee = net * kp, cum = 0, r = { net: net, fee: fee, own: 0, bank: 0, na: false, ph: {} };
+  // tax có giá trị khi giá nhập chưa gồm VAT (Gamuda): mọi chiết khấu trừ trên giá niêm yết,
+  // VAT tính trên phần giá sau khi trừ giá trị đất, phí bảo trì tính trên giá chưa VAT,
+  // tỷ lệ từng đợt tính trên giá đã gồm VAT.
+  function compute(plan, price, steps, tax) {
+    var disc = num(plan, "data-disc", 0) + (tax ? tax.off : 0), up = num(plan, "data-up", 0), kp = num(plan, "data-kpbt", 0.02);
+    var list = price * (1 + num(plan, "data-list", 0)), base = list * (1 - disc + up);
+    var vat = tax ? tax.rate * Math.max(0, base - tax.land * tax.area) : 0;
+    var net = base + vat, fee = base * kp, cum = 0;
+    var r = { list: list, disc: disc, base: base, vat: vat, net: net, fee: fee, own: 0, bank: 0, na: false, ph: {} };
     steps.forEach(function (s) {
       s.one = 0; s.total = 0; s.share = 0;
       if (s.na) { r.na = true; s.cum = null; return; }
@@ -69,6 +77,26 @@
     });
     r.cash = r.own + r.bank;
     return r;
+  }
+
+  // Ô tổng kết: các dòng cộng lại đúng bằng tổng phải trả
+  function paintSum(d, tax) {
+    var box = d.plan.querySelector(".pc-sum"), r = d.r;
+    if (!box) return;
+    if (!d.label) d.label = txt(box, "span");
+    var hasFee = d.steps.some(function (s) { return s.kpbt; }), rows = [];
+    if (tax) {
+      rows.push(["Giá niêm yết, chưa VAT", r.list]);
+      if (r.disc) rows.push(["− Chiết khấu " + pc(r.disc), r.list - r.base]);
+      rows.push(["Giá sau chiết khấu, chưa VAT", r.base], ["+ Thuế GTGT", r.vat]);
+    } else rows.push([d.label, r.net]);
+    if (hasFee) rows.push(["+ Phí bảo trì 2%" + (tax ? "" : " (ước tính)"), r.fee]);
+    if (hasFee || tax) rows.push(["= Tổng phải trả", r.net + (hasFee ? r.fee : 0), "tot"]);
+    if (!r.na && r.bank) rows.push(["Trong đó: khách tự trả", r.own]);
+    if (r.bank) rows.push([r.na ? "Ngân hàng giải ngân" : "Trong đó: ngân hàng", r.bank, "bank"]);
+    box.innerHTML = rows.map(function (x) {
+      return "<div" + (x[2] ? ' class="' + x[2] + '"' : "") + "><span>" + x[0] + "</span><b>" + fmt(x[1], 3) + "</b></div>";
+    }).join("");
   }
 
   // Dòng thời gian (thẻ Masteri, MIK)
@@ -169,7 +197,7 @@
     }
     var b = buckets(box, layout);
     var head = "<tr><th>Phương án</th>" + b.cols.map(function (c) { return '<th class="r">' + c.label + (c.sub ? "<small>" + c.sub + "</small>" : "") + "</th>"; }).join("") +
-      '<th class="r">Tổng phải trả<small>sau chiết khấu</small></th></tr>';
+      '<th class="r">Tổng phải trả<small>' + (box.hasAttribute("data-vat") ? "gồm VAT, phí bảo trì" : box.querySelector("[data-kpbt]:not(.pc-plan)") ? "gồm phí bảo trì" : "sau chiết khấu") + "</small></th></tr>";
     var body = data.map(function (d) {
       var cell = {}, bank = {};
       d.steps.forEach(function (s) {
@@ -217,15 +245,28 @@
     var tabbed = layout === "lumiere" || layout === "year" || layout === "phase";
     if (tabbed) setupTabs(box);
 
+    var area = box.querySelector(".pc-area"), promos = box.querySelectorAll(".pc-promo input");
+    promos.forEach(function (c) {
+      var to = c.getAttribute("data-to");
+      if (to && new Date(to + "T23:59:59") < today) { c.checked = false; c.disabled = true; }
+      c.addEventListener("change", run);
+    });
+    function taxOf() {
+      if (!box.hasAttribute("data-vat")) return null;
+      var off = 0;
+      promos.forEach(function (c) { if (c.checked) off += num(c, "data-off", 0); });
+      return { rate: num(box, "data-vat", 0), land: num(box, "data-land", 0), off: off,
+        area: area ? parseFloat(area.value.replace(/[^\d,.]/g, "").replace(",", ".")) || 0 : 0 };
+    }
+
     function run() {
-      var price = hasPrice ? parse(input.value) : 0;
+      var price = hasPrice ? parse(input.value) : 0, tax = taxOf();
       data.forEach(function (d) {
         if (hasPrice) {
-          d.r = compute(d.plan, price, d.steps);
+          d.r = compute(d.plan, price, d.steps, tax);
           paintTimeline(d.steps);
           paintPhases(d.plan, d.r);
-          var set = function (c, v) { var e = d.plan.querySelector(c); if (e) e.textContent = fmt(v); };
-          set(".pc-net", d.r.net); set(".pc-own", d.r.own); set(".pc-bank", d.r.bank); set(".pc-fee", d.r.fee);
+          paintSum(d, tax);
         }
         if (tabbed) paintTable(d.plan, d.steps, hasPrice);
       });
@@ -243,8 +284,9 @@
       input.value = v ? v.toLocaleString("vi-VN") : "";
       run();
     });
+    if (area) area.addEventListener("input", run);
     box.querySelectorAll("[data-set]").forEach(function (b) {
-      b.addEventListener("click", function () { if (input) { input.value = b.getAttribute("data-set"); run(); } });
+      b.addEventListener("click", function () { if (input) { input.value = b.getAttribute("data-set"); if (area && b.hasAttribute("data-area")) area.value = b.getAttribute("data-area"); run(); } });
     });
     window.addEventListener("resize", hint);
     document.addEventListener("click", function () { setTimeout(hint, 60); });
