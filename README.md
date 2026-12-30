@@ -26,3 +26,6 @@ Triển khai: Netlify, nhánh `main`, không cần lệnh build, thư mục publ
   - `mik` (The CityOn, The ParkLand): các phương án đặt cạnh nhau.
   Mọi phương án có ô giá đều hiện thanh "Đóng bao nhiêu, vào lúc nào".
 - Ảnh chuyên viên: `quan-chan-dung.webp` (đầu trang chủ), `quan-vinh-danh.webp` (mục Về tôi), `quan-avatar.webp` (thẻ liên hệ mọi trang).
+- Ảnh rộng có thêm bản `-960.webp` cho điện thoại, khai báo trong `srcset` (`sizes` cho điện thoại cố ý để nhỏ hơn thật để máy nét cao vẫn lấy bản 960). Khi thay ảnh gốc phải tạo lại bản này; ảnh `.webp` được trình duyệt giữ 7 ngày nên thay ảnh thì đặt tên file mới.
+- Dữ liệu cấu trúc (`application/ld+json`) nằm trong `<head>` từng trang; sửa mục Hỏi đáp thì sửa cả ở đó.
+- `404.html`: trang báo link sai. `quyen-rieng-tu/`: trang quyền riêng tư, có link ở form và chân trang.
