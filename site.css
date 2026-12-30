@@ -187,3 +187,25 @@ body .pcard .sold { position: absolute; top: .75rem; left: .75rem; padding: .3re
 @media (min-width: 761px) { .gal.ut-3 { grid-template-columns: repeat(3, 1fr) } }
 /* Layout căn: ảnh cùng chiều cao để các thẻ thẳng hàng, bấm ảnh để phóng to */
 .ut-3 img { height: 340px; object-fit: contain; }
+/* Danh mục bàn giao: bảng đủ cột trên máy tính, xếp dọc từng hạng mục trên điện thoại */
+.bgd { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 1rem; overflow: hidden }
+.bgd summary { padding: 1rem 1.2rem; font-weight: 700; cursor: pointer }
+.bgt { width: 100%; min-width: 0; border-collapse: collapse; background: var(--surface); font-size: .9rem; line-height: 1.5; table-layout: fixed }
+.bgt th, .bgt td { padding: .6rem .8rem; border: 1px solid var(--line); text-align: left; vertical-align: top; white-space: normal; overflow-wrap: anywhere; font-weight: 400; color: var(--fg); text-transform: none; letter-spacing: 0; font-size: inherit; background: none }
+.bgt th[scope="row"] { font-weight: 600 }
+.bgt thead th { background: var(--accent); color: var(--accent-ink); font-weight: 700 }
+.bgt .g th { background: var(--band); font-weight: 700 }
+.bgt ul { margin: 0; padding-left: 1rem }
+.bgt th:first-child, .bgt .n { width: 3.4rem; padding-inline: .3rem; text-align: center }
+.bgt .g th:first-child { width: auto; padding-inline: .8rem; text-align: left }
+.bgt-3 thead th:nth-child(2) { width: 32% }
+@media (max-width: 760px) {
+  .bgt, .bgt tbody, .bgt tr, .bgt th, .bgt td { display: block; width: auto; border: 0 }
+  .bgt thead, .bgt .n, .bgt .e { display: none }
+  .bgt tr { padding: .75rem 1rem; border-bottom: 1px solid var(--line) }
+  .bgt .g { padding: 0 }
+  .bgt .g th { padding: .6rem 1rem }
+  .bgt th[scope="row"]:not(.x) { padding: 0 0 .2rem; text-align: left }
+  .bgt td { display: grid; grid-template-columns: 5.6rem 1fr; gap: .6rem; padding: .15rem 0 }
+  .bgt td::before { content: attr(data-l); color: var(--muted); font-size: .82rem }
+}
