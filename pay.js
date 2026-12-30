@@ -44,6 +44,7 @@
       return {
         el: st, i: i, when: when, whenHtml: html(st, ".tl-when"), what: html(st, ".tl-what"), big: html(st, ".tl-big"),
         p: num(st, "data-p", 0), n: num(st, "data-n", 1), fixed: num(st, "data-fixed", 0), less: num(st, "data-less", 0),
+        dep: st.hasAttribute("data-dep"), back: num(st, "data-back", 0),
         kpbt: st.hasAttribute("data-kpbt"), cash: st.getAttribute("data-cash") !== "0",
         na: st.hasAttribute("data-na") ? (st.getAttribute("data-na") || "Theo thông báo của CĐT") : null,
         bank: st.classList.contains("bank"), m: st.getAttribute("data-m"), every: num(st, "data-every", 1),
@@ -71,8 +72,10 @@
         if (s.bank) r.bank += s.total; else r.own += s.total;
         var ph = r.ph[s.ph] || (r.ph[s.ph] = { amt: 0, bank: 0 });
         ph.amt += s.total; if (s.bank) ph.bank += s.total;
-        cum += (s.fixed || (s.p * net - s.less)) * s.n;
+        // tiền cọc đảm bảo HĐMB (data-dep) chưa phải tiền mua nhà, chỉ cấn trừ ở đợt cuối (data-back)
+        if (!s.dep) cum += (s.fixed || (s.p * net - s.less)) * s.n;
       }
+      cum += s.back * net;
       s.cum = net ? cum / net : 0;
     });
     r.cash = r.own + r.bank;
@@ -107,7 +110,7 @@
       if (s.na) { amt.innerHTML = '<span class="na">' + s.na + "</span>"; return; }
       if (!s.cash) { amt.innerHTML = "0 đ<small>trừ vào tiền cọc</small>"; return; }
       amt.innerHTML = fmt(s.one) + (s.n > 1 ? "<small>× " + s.n + " đợt = " + fmt(s.total) + "</small>" : "") +
-        '<small class="cum">Lũy kế ' + pc(s.cum) + "</small>";
+        '<small class="cum">' + (s.dep ? "Cọc, chưa tính lũy kế" : "Lũy kế " + pc(s.cum)) + "</small>";
       amt.title = Math.round(s.one).toLocaleString("vi-VN") + " đồng";
     });
   }
@@ -150,7 +153,8 @@
         if (s.na) amt = '<span class="na">' + s.na + "</span>";
         else if (!s.cash) amt = "0 đ<small>trừ vào tiền cọc</small>";
         else amt = fmt(s.one) + (s.n > 1 ? "<small>mỗi đợt · tổng " + fmt(s.total) + "</small>" : "");
-        if (s.cum !== null) cum = '<span class="cumbar"><i style="width:' + Math.min(100, s.cum * 100).toFixed(1) + '%"></i></span>' + pc(s.cum);
+        if (s.dep) cum = '<span class="na">Cọc, chưa tính</span>';
+        else if (s.cum !== null) cum = '<span class="cumbar"><i style="width:' + Math.min(100, s.cum * 100).toFixed(1) + '%"></i></span>' + pc(s.cum);
       }
       return '<tr class="' + cls + '"><td class="c-when">' + s.whenHtml + '</td><td class="c-what">' + what +
         '</td><td class="c-pct">' + s.big + "</td>" + (hasPrice ? '<td class="c-amt">' + amt + '</td><td class="c-cum">' + cum + "</td>" : "") + "</tr>";
