@@ -30,6 +30,8 @@ Triển khai: Netlify, nhánh `main`, không cần lệnh build, thư mục publ
   Mọi phương án có ô giá đều hiện thanh "Đóng bao nhiêu, vào lúc nào".
 - `layout.js`: nút chọn tòa/tầng (`.mbt`) và chọn loại căn (`.ut`), dùng ở LEP, HSG, LOC, LOP, LSB, MGC; kiểu dáng ở cuối `site.css`. Khi đổi `src` của ảnh có `srcset` phải bỏ `srcset`, nếu không ảnh không đổi.
 - Dự án đã bán hết (LPH, MTS, LOP, SpringBay, MGC, MEL): bỏ khối chính sách, thay bằng mục `#chuyen-nhuong`; trang chủ gắn nhãn `.sold`.
+- Danh sách dự án ở trang chủ: mỗi thẻ `.pcard` có `data-tt` (`ban` đang bán, `sap` sắp mở bán, `cn` đã bán hết) và nằm đúng nhóm; dự án vừa bán hết thì đổi `data-tt="cn"`, thêm nhãn `.sold` và chuyển thẻ xuống `.cards.nho`. Số đếm trên nút tự tính. Link lọc sẵn: `/?tinh-trang=ban#du-an`.
+- Bộ ảnh `.gal`: phối cảnh tự cắt cùng tỷ lệ; bản vẽ, layout phải thêm lớp `bv` (cả bộ hoặc từng `figure`) để không bị cắt. Trên điện thoại từ 3 ảnh trở lên thành hàng vuốt ngang.
 - Ảnh chuyên viên: `quan-chan-dung.webp` (đầu trang chủ), `quan-vinh-danh.webp` (mục Về tôi), `quan-avatar.webp` (thẻ liên hệ mọi trang).
 - Ảnh rộng có thêm bản `-960.webp` cho điện thoại, khai báo trong `srcset` (`sizes` cho điện thoại cố ý để nhỏ hơn thật để máy nét cao vẫn lấy bản 960). Khi thay ảnh gốc phải tạo lại bản này; ảnh `.webp` được trình duyệt giữ 7 ngày nên thay ảnh thì đặt tên file mới.
 - Dữ liệu cấu trúc (`application/ld+json`) nằm trong `<head>` từng trang; sửa mục Hỏi đáp thì sửa cả ở đó.

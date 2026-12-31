@@ -186,7 +186,7 @@
     var can = img.naturalWidth > 0 && big() > img.getBoundingClientRect().width * 1.25;
     img.classList.toggle("can-zoom", can);
     hint.hidden = !can;
-    hint.textContent = "Chạm vào ảnh để xem lớn";
+    hint.textContent = (matchMedia("(pointer: coarse)").matches ? "Chạm" : "Bấm") + " vào ảnh để xem lớn";
   }
   img.addEventListener("load", reset);
   img.addEventListener("click", function (e) {
@@ -197,9 +197,56 @@
     img.style.width = big() + "px";
     lb.scrollLeft = fx * img.offsetWidth - innerWidth / 2;
     lb.scrollTop = fy * img.offsetHeight - innerHeight / 2;
-    hint.textContent = "Kéo để xem, chạm để thu nhỏ";
+    hint.textContent = matchMedia("(pointer: coarse)").matches ? "Kéo để xem, chạm để thu nhỏ" : "Cuộn để xem, bấm để thu nhỏ";
     setTimeout(function () { if (lb.classList.contains("zoom")) hint.hidden = true; }, 2500);
   });
   new MutationObserver(function () { if (lb.hidden) { lb.classList.remove("zoom"); img.style.width = ""; hint.hidden = true; } })
     .observe(lb, { attributes: true, attributeFilter: ["hidden"] });
+})();
+
+/* Bộ ảnh: đánh số "3/10" dưới từng ảnh; trong khung phóng to có nút trước, sau, vuốt ngang hoặc phím mũi tên để xem lần lượt. */
+(function () {
+  document.querySelectorAll(".gal, .gallery, .pgrid").forEach(function (g) {
+    var c = g.querySelectorAll(":scope > figure > figcaption"), n = g.querySelectorAll(":scope > figure").length;
+    if (n > 2) c.forEach(function (x, i) { x.dataset.i = (i + 1) + "/" + n; });
+  });
+  var lb = document.getElementById("lightbox"), img = document.getElementById("lb-img");
+  if (!lb || !img) return;
+  var list = [], k = 0, x0 = 0, y0 = 0, one = false;
+  var cap = document.createElement("div"); cap.className = "lb-cap"; lb.appendChild(cap);
+  function nut(cls, ten, d, buoc) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "lb-nav " + cls; b.hidden = true; b.setAttribute("aria-label", ten);
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+    b.addEventListener("click", function (e) { e.stopPropagation(); di(buoc); });
+    lb.appendChild(b); return b;
+  }
+  var truoc = nut("lb-prev", "Ảnh trước", "m14.5 5-7 7 7 7", -1), sau = nut("lb-next", "Ảnh sau", "m9.5 5 7 7-7 7", 1);
+  function ghi() {
+    var nhieu = list.length > 1;
+    truoc.hidden = sau.hidden = !nhieu;
+    cap.textContent = "";
+    if (nhieu) { var b = document.createElement("b"); b.textContent = (k + 1) + "/" + list.length; cap.appendChild(b); }
+    cap.appendChild(document.createTextNode(list[k] ? list[k].alt : ""));
+  }
+  function di(buoc) {
+    if (list.length < 2 || lb.classList.contains("zoom")) return;
+    k = (k + buoc + list.length) % list.length;
+    var im = list[k]; img.src = im.currentSrc && !im.srcset ? im.currentSrc : im.src; img.alt = im.alt; ghi();
+    new Image().src = list[(k + buoc + list.length) % list.length].src;
+    var g = im.closest(".gal, .gallery, .pgrid"), f = im.closest("figure"); // đóng khung thì hàng ảnh đứng đúng ảnh vừa xem
+    if (g && f && g.scrollWidth > g.clientWidth + 4) g.scrollLeft += f.getBoundingClientRect().left - g.getBoundingClientRect().left - 16;
+  }
+  document.addEventListener("click", function (e) {
+    var im = e.target.closest && e.target.closest("img.zoomable");
+    if (!im) return;
+    var g = im.closest(".gal, .gallery, .pgrid");
+    list = g ? [].slice.call(g.querySelectorAll("img.zoomable")) : [im]; k = Math.max(0, list.indexOf(im)); ghi();
+  });
+  document.addEventListener("keydown", function (e) { if (!lb.hidden && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); di(e.key === "ArrowRight" ? 1 : -1); } });
+  lb.addEventListener("touchstart", function (e) { one = e.touches.length === 1 && !lb.classList.contains("zoom"); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  lb.addEventListener("touchend", function (e) {
+    var v = window.visualViewport; if (!one || (v && v.scale > 1.05)) return; one = false;
+    var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) di(dx < 0 ? 1 : -1);
+  }, { passive: true });
 })();

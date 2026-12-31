@@ -245,3 +245,43 @@ body .lb-hint { position: fixed; left: 50%; transform: translateX(-50%); bottom:
 @media (max-width: 860px) { body .topnav { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none } }
 /* Đang mở ảnh hoặc hộp thông tin thì trang phía sau đứng yên */
 @media (pointer: coarse) { html:has(dialog[open]), html:has(.lightbox:not([hidden])) { overflow: hidden } }
+
+/* Bộ ảnh. Phối cảnh cắt cùng tỷ lệ cho thẳng hàng; bản vẽ (.bv, .ut-p) giữ nguyên, không cắt. Bấm vào ảnh luôn thấy đủ ảnh gốc. */
+body .gal:not(.bv, .ut-p):has(> figure:nth-of-type(3)) > figure:not(.bv, .full) img { aspect-ratio: 3 / 2; object-fit: cover }
+@media (min-width: 761px) { body .gal:not(.bv, .ut-p):has(> figure:nth-of-type(6)) { grid-template-columns: repeat(3, 1fr) } }
+/* Điện thoại: từ 3 ảnh trở lên thì xếp thành một hàng vuốt ngang, ló ảnh kế tiếp, có số thứ tự */
+@media (max-width: 760px) {
+  body :is(.gal, .gallery, .pgrid):not([hidden]):has(> figure:nth-of-type(3)) { display: flex; align-items: flex-start; gap: .7rem; margin-inline: -16px; padding: 0 16px .4rem; scroll-padding-inline: 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none }
+  body :is(.gal, .gallery, .pgrid):has(> figure:nth-of-type(3))::-webkit-scrollbar { display: none }
+  body :is(.gal, .gallery, .pgrid):has(> figure:nth-of-type(3)) > figure { flex: 0 0 84%; min-width: 0; scroll-snap-align: start }
+  body :is(.gal, .gallery, .pgrid):not(.bv, .ut-p):has(> figure:nth-of-type(3)) > figure:nth-of-type(n):not(.bv) img { aspect-ratio: 3 / 2; height: auto; min-height: 0; object-fit: cover }
+  body .gal:is(.bv, .ut-p):has(> figure:nth-of-type(3)) img, body .gal:has(> figure:nth-of-type(3)) > .bv img { height: 300px; object-fit: contain; background: #fff }
+  body figcaption[data-i]::before { content: attr(data-i); display: inline-block; margin-right: .45rem; padding: 0 .45rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums }
+  body :is(.gallery, .pgrid) figcaption[data-i]::before { padding: 0; background: none; color: inherit }
+}
+/* Xem ảnh lần lượt trong khung phóng to (điều khiển trong lead.js) */
+body .lb-nav { position: fixed; top: 50%; translate: 0 -50%; z-index: 1; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(242, 247, 244, .92); color: #12382C; cursor: pointer }
+body .lb-nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+body .lb-prev { left: max(12px, env(safe-area-inset-left, 0px)) } body .lb-next { right: max(12px, env(safe-area-inset-right, 0px)) }
+body .lb-cap { position: fixed; top: calc(env(safe-area-inset-top, 0px) + .75rem); left: max(1rem, env(safe-area-inset-left, 0px)); right: 4.4rem; color: #F2F7F4; font: 500 .9rem/1.35 var(--f-body, system-ui, sans-serif); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; pointer-events: none }
+body .lb-cap b { margin-right: .6em; font-variant-numeric: tabular-nums }
+body .lightbox.zoom :is(.lb-nav, .lb-cap), body .lb-nav[hidden] { display: none }
+@media (max-width: 860px) { body .lb-nav { top: auto; translate: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) } }
+/* Máy tính: thanh menu rộng hơn để thấy đủ các mục, không phải cuộn ngang mới biết còn mục */
+@media (min-width: 1001px) { body .navin { max-width: 1480px; gap: .9rem } body .links { gap: 0; justify-content: safe center } body .links a { font-size: .93rem; padding-inline: .42rem } body .links a::after { left: .42rem; right: .42rem } body .navcall { font-size: 1.08rem; padding-inline: 1rem } }
+@media (min-width: 1001px) { body .links:has(a:nth-of-type(12)) a { font-size: .86rem; padding-inline: .3rem } body .links:has(a:nth-of-type(12)) a::after { left: .3rem; right: .3rem } }
+@media (min-width: 861px) { body .links { padding-right: 20px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent) } }
+/* Link trong đoạn chữ dùng màu của trang thay vì xanh mặc định; link đứng riêng đủ cao để chạm */
+body :is(p, figcaption, li, small) > a:not([class], .site-foot *, footer *) { color: var(--accent); text-underline-offset: .15em }
+body p > a[href*="kuula.co"]:not([class]) { display: inline-block; padding-block: .6rem; font-weight: 600 }
+/* Điện thoại: bảng tới 5 cột vừa khít màn hình, không phải kéo ngang mới thấy cột cuối */
+@media (max-width: 760px) {
+  body :is(.tbl, .dmvl) table:not(:has(tr > :nth-child(6))) { min-width: 0 }
+  body :is(.tbl, .dmvl) table:not(:has(tr > :nth-child(6))) :is(th, td) { padding: .65rem .55rem; white-space: normal }
+  body .tbl table:not(:has(tr > :nth-child(6))) :is(th, td):first-child { padding-left: .8rem }
+  body .tbl table.ti-tbl { min-width: 0 } body .tbl table.ti-tbl :is(th, td) { padding: .6rem .3rem; font-size: .86rem } body .tbl table.ti-tbl :is(th, td):first-child { padding-left: .8rem }
+  body .tbl .share .trk { display: none }
+  body .tbl table:not(.ti-tbl):has(tr > :nth-child(6)) { min-width: 540px } body .tbl table:not(.ti-tbl) tr > td:nth-child(6):last-child { min-width: 13rem } body .tbl table:not(.ti-tbl):has(tr > :nth-child(6)) tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line) }
+  body .tbl table:not(:has(tr > :nth-child(6))) td { font-size: .9rem } body .tbl table:not(:has(tr > :nth-child(6))) thead th { font-size: .7rem; letter-spacing: .03em }
+}
+body section:not(.hero) .ctas { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.2rem }
