@@ -7,14 +7,16 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const vn = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TYPES = { a: 'mọi loại căn', 0: 'Studio', 1: '1PN và 1PN+1', 2: '2PN và 2PN+1', 3: '3PN' };
+// Nhường máy giữa các bước dựng để khách vẫn cuộn trang được trong lúc bản đồ đang tải
+const nap = () => new Promise(r => setTimeout(r));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const st = { type: 'a', lo: null, hi: null, view: false, sel: null };
 let D, map = null;
 
-fetch('data.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+fetch('data.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(async d => {
   D = d; D.by = Object.fromEntries(D.t.map(t => [t.k, t]));
   wire(); update();
-  try { map = build3d(); $('#stage').classList.add('ready'); map.sync(); }
+  try { map = await build3d(); $('#stage').classList.add('ready'); map.sync(); }
   catch (e) { $('#stage').classList.add('nogl'); $('#stage-msg').textContent = 'Trình duyệt này không mở được bản đồ 3D. Bộ lọc và danh sách tòa bên dưới vẫn dùng bình thường.'; }
   const q = new URLSearchParams(location.search).get('toa'); if (q && D.by[q]) select(q, true);
 }).catch(() => { $('#stage-msg').textContent = 'Chưa tải được dữ liệu bản đồ. Anh/Chị thử tải lại trang, hoặc xem bảng giá theo tòa bên dưới.'; });
@@ -45,7 +47,7 @@ function wire() {
     const b = e.target.closest('[data-toa]'); if (b) { if ($('#amdlg').open) $('#amdlg').close(); e.preventDefault(); select(b.dataset.toa, true); if (b.closest('.belowmap')) $('#ban-do').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); return; }
     const t = e.target.closest('[data-settype]'); if (t) { st.type = t.dataset.settype; update(); return; }
     const a = e.target.closest('[data-ask]'); if (a) { const g = document.querySelector('[name="ghi-chu"]'); if (g) g.value = 'Quan tâm tòa ' + D.by[a.dataset.ask].n + (rangeTxt() ? ', tầm tiền ' + rangeTxt() : '') + (st.type !== 'a' ? ', ' + TYPES[st.type] : ''); }
-    if (e.target.closest('#pclose')) { st.sel = null; panel(); map && map.sync(); }
+    if (e.target.closest('#pclose')) { st.sel = null; panel(); map && map.sync(); if (matchMedia('(max-width: 1000px)').matches) $('#stage').scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); }
   });
   $('#mini').onclick = () => $('#panel').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
@@ -73,7 +75,7 @@ function select(k, fly) { st.sel = k; panel(); if (map) { map.sync(); fly && map
 
 function panel() {
   const el = $('#panel'), t = D.by[st.sel], mini = $('#mini');
-  mini.hidden = !t;
+  mini.hidden = !t; el.parentNode.classList.toggle('co-toa', !!t);
   if (!t) { el.innerHTML = $('#ptpl').innerHTML; return; }
   const z = D.z[t.z], p = price(t);
   mini.innerHTML = `<b>${esc(t.n)}</b> ${lab(p)} <span>Xem ưu, nhược điểm ↓</span>`;
@@ -107,7 +109,7 @@ function openAm(i) {
   $('#amnear').innerHTML = amWalk(q).map(([t, m]) => `<button type="button" class="fc" data-toa="${t.k}">${esc(t.s || t.n)} <small>${m} phút</small></button>`).join('');
   $('#amsee').hidden = !map; if (!d.open) d.showModal(); d.scrollTop = 0;
 }
-function build3d() {
+async function build3d() {
   const box = $('#stage'), cv = $('#gl'), LB = $('#labels'), lines = $('#lines');
   const low = box.clientWidth < 700 || matchMedia('(pointer: coarse)').matches;
   const R = new WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
@@ -118,9 +120,10 @@ function build3d() {
   const hemi = new HemisphereLight(0xcfe3f5, 0x8c9270, 1), sun = new DirectionalLight(0xffe6bf, 3.6); sun.position.set(-560, 470, 330); sun.castShadow = true;
   { const c = sun.shadow.camera; c.left = -600; c.right = 600; c.top = 480; c.bottom = -480; c.near = 50; c.far = 1700; sun.shadow.mapSize.setScalar(low ? 2048 : 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = .9; } S.add(hemi, sun);
   const P = (x, y, h = 0) => new Vector3(x - OX, h, y - OY);
-  const env = world(S, R, D, low), T = {}, hits = [], flatten = [], FX = {}, bg = balcony(), hp = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), o3 = new Object3D();
-  D.t.forEach(t => {
-    const fx = FX[t.z] || (FX[t.z] = facade(STYLE[t.z], t.z === 'lop')), [gf, gr, H, B] = towerGeo(t);
+  await nap(); const env = await world(S, R, D, low, nap), T = {}, hits = [], flatten = [], FX = {}, bg = balcony(), hp = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), o3 = new Object3D();
+  for (const t of D.t) {
+    if (!FX[t.z]) await nap();
+    const fx = FX[t.z] || (FX[t.z] = facade(STYLE[t.z], t.z === 'lop', low)), [gf, gr, H, B] = towerGeo(t);
     const m = mat(low, { map: fx.map, roughnessMap: fx.rough, roughness: 1, metalness: .05, vertexColors: true, emissive: 0xffffff, emissiveMap: fx.dim, emissiveIntensity: 0 }), top = mat(low, { vertexColors: true, roughness: .85, emissive: 0xffa93a, emissiveIntensity: 0 });
     [[gf, m], [gr, top]].forEach(([g, k]) => { const e = new Mesh(g, k); e.castShadow = e.receiveShadow = true; e.userData.k = t.k; S.add(e); hits.push(e); flatten.push(e); });
     // Ban công nổi: chỉ dựng trên máy tính, điện thoại dùng ban công vẽ sẵn trên mặt tòa
@@ -129,7 +132,8 @@ function build3d() {
     const halo = new Mesh(hp, new MeshBasicMaterial({ map: env.halo, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false })); halo.position.set(t.c[0] - OX, .9, t.c[1] - OY); halo.scale.set(78, 1, 78); halo.renderOrder = 5; halo.visible = false; S.add(halo);
     const e = document.createElement('button'); e.type = 'button'; e.className = 'gtag'; e.tabIndex = -1; e.dataset.toa = t.k; LB.appendChild(e);
     T[t.k] = { t, m, top, bm, bc: new Color(STYLE[t.z][3]), halo, fx, e, a: P(t.c[0], t.c[1], H + 7), hy: H, cur: 0, dim: 0, w: 0 };
-  });
+  }
+  await nap();
   const ring = new Mesh(new RingGeometry(24, 28, 48), new MeshBasicMaterial({ color: 0xd64545, side: 2, transparent: true, opacity: .9 })); ring.rotation.x = -Math.PI / 2; ring.visible = false; S.add(ring);
   // Địa danh
   const marks = [['Hồ Ngọc Trai', 745, 735], ['Biển hồ nước mặn', 958, 650], ['Hồ San Hô', 262, 700], ['Vincom Mega Mall', 1060, 635, 9], ['VinUni', 580, 792, 42], ['Cao tốc Hà Nội – Hải Phòng', 318, 840], ['Đại lộ 52m', 830, 448], ['Đường Lý Thánh Tông', 480, 318], ['TechnoPark', 438, 842, 66], ['The Ocean View', 510, 362, 9], ['Đại Tây Dương', 935, 485], ['Phòng khám Vinmec', 1000, 770, 6]].map(([n, x, y, h = 3]) => { const e = document.createElement('span'); e.className = 'mk'; e.textContent = n; LB.appendChild(e); return { e, n, a: P(x, y, h) }; });
@@ -138,7 +142,11 @@ function build3d() {
   const AM = D.am.map((q, i) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'am'; e.tabIndex = -1; e.innerHTML = `<img src="ti/${q.k}-nho.webp" width="228" height="152" alt="" decoding="async"><span>${esc(q.n)}</span>`; e.onclick = () => openAm(i); LB.appendChild(e); return { e, q, a: P(q.x, q.y, q.h) }; });
   // Tên hạng mục nội khu, chỉ hiện ở chế độ Nội khu khi đã lại gần
   const NK = D.env.nk.filter(q => q[6]).map(q => { const e = document.createElement('span'); e.className = 'nk nk-' + ({ ten: 's', bad: 's', bas: 's', foot: 's', gym: 's', pool: 'w', poolr: 'w', pond: 'w', splash: 'w', jap: 'g', yoga: 'g', play: 'k', gard: 'g', lawn: 'g', gazebo: 'g', petal: 'g', bbq: 'k' }[q[0]] || 'p'); e.textContent = q[6]; LB.appendChild(e); return { e, z: { s1: 'sap1', s2: 'sap2', bev: 'bev' }[q[7]] || q[7], a: P(q[1], q[2], { light: 13, clock: 15, eiffel: 13, parkf: 9 }[q[0]] || 3.5) }; });
-  const C = new OrbitControls(cam, cv); C.enableDamping = !reduce; C.dampingFactor = low ? .09 : .12; if (low) C.rotateSpeed = .75; C.maxPolarAngle = 1.4; C.minPolarAngle = .12; C.minDistance = 130; C.maxDistance = 1900; C.enableZoom = true; C.zoomSpeed = .9;
+  const C = new OrbitControls(cam, cv);
+  // Điện thoại: vuốt dọc một ngón thì cuộn trang, vuốt ngang thì xoay bản đồ, hai ngón để phóng to và di chuyển
+  cv.style.touchAction = 'pan-y'; cv.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+  cv.addEventListener('pointercancel', () => { dn = null; C.enableDamping = false; C.update(); C.enableDamping = !reduce; });
+  C.enableDamping = !reduce; C.dampingFactor = low ? .09 : .12; if (low) C.rotateSpeed = .75; C.maxPolarAngle = 1.4; C.minPolarAngle = .12; C.minDistance = 130; C.maxDistance = 1900; C.enableZoom = true; C.zoomSpeed = .9;
   // Con lăn chỉ phóng to sau khi khách đã bấm vào bản đồ, để không chặn cuộn trang
   let armed = false; cv.addEventListener('pointerdown', () => { armed = true; }); box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') armed = false; });
   cv.addEventListener('wheel', e => { if (!armed && !e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true });
@@ -219,7 +227,7 @@ function build3d() {
     env.night.forEach(([m, k, a, b]) => { m[k] = a + (b - a) * q; });
     for (const o of Object.values(T)) { const lit = o.cur > .02, s = o.t.k === st.sel; o.m.emissiveMap = lit || all ? o.fx.lit : o.fx.dim; o.m.emissiveIntensity = lit ? Math.max(q * .7, o.cur * 2.1) : q * (all ? .7 : .55); o.top.emissiveIntensity = o.cur * .3; o.m.color.copy(cw).lerp(cd, o.dim); if (s && !lit) o.m.color.copy(cs); o.top.color.copy(o.m.color); o.bm.color.copy(o.bc).multiply(o.m.color); o.bm.emissiveIntensity = lit ? o.cur * .3 : 0; o.halo.visible = lit; o.halo.material.opacity = o.cur * .85; }
   }
-  const live = !low && !reduce; let wt = 0, seen = true, moving = false, tm = 0, tl = 0, lr = 0, nf = 0, slow = 0, was = null, lock = false; new IntersectionObserver(e => { seen = e[0].isIntersecting; dirty = true; }).observe(box);
+  const live = !low && !reduce; let wt = 0, seen = true, moving = false, tm = 0, tl = 0, lr = 0, nf = 0, slow = 0, was = null, lock = false; new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; }).observe(box);
   function frame(now) {
     requestAnimationFrame(frame); if (!seen) return;
     const dt = Math.min(.05, (now - lt) / 1000 || .016); lt = now;
@@ -239,15 +247,20 @@ function build3d() {
     if (moving && now - tl < 330) slide(); else { tl = now; labels(); }
   }
   // Biên dịch sẵn vật liệu quầng sáng để lần lọc đầu không khựng
-  { const L = Object.values(T); L.forEach(o => o.halo.visible = true); ring.visible = true; R.compile(S, cam); L.forEach(o => o.halo.visible = false); ring.visible = false; }
+  // Đưa ảnh bề mặt lên bộ xử lý đồ họa từng tấm một thay vì dồn vào khung hình đầu
+  { const tx = new Set(); S.traverse(o => { const m = o.material; if (m) for (const k of ['map', 'emissiveMap']) if (m[k]) tx.add(m[k]); }); Object.values(FX).forEach(f => tx.add(f.lit)); for (const t of tx) { R.initTexture(t); await nap(); } }
+  cv.addEventListener('webglcontextrestored', () => { R.shadowMap.needsUpdate = true; dirty = true; });
+  { const L = Object.values(T); L.forEach(o => o.halo.visible = true); ring.visible = true; await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 5000))]); L.forEach(o => o.halo.visible = false); ring.visible = false; }
   requestAnimationFrame(frame);
   return {
     sync() {
       box.classList.toggle('dusk', filtering() || !!st.dusk); const sb = $('#sun'); sb.setAttribute('aria-pressed', !!st.dusk || filtering()); sb.disabled = filtering();
       for (const o of Object.values(T)) { o.on = match(o.t); const p = price(o.t); o.e.innerHTML = `<b>${esc(o.t.s || o.t.n)}</b><s>${esc(o.t.s || o.t.k)}</s> <i>${p ? lab(p) : 'chưa có giá'}</i>`; o.e.className = 'gtag' + (filtering() && o.on ? ' lit' : '') + (o.t.k === st.sel ? ' sel' : ''); o.e.setAttribute('aria-label', `${o.t.n}, ${lab(p)}`); }
-      for (const o of Object.values(T)) { o.w = o.e.offsetWidth; o.e.classList.add('nm'); o.wm = o.e.offsetWidth; o.e.classList.remove('nm'); }
+      // Đo cả loạt một lần, tránh bắt trình duyệt dàn lại trang 132 lần mỗi khi chọn tòa
+      const A = Object.values(T); A.forEach(o => { o.w = o.e.offsetWidth; }); A.forEach(o => o.e.classList.add('nm')); A.forEach(o => { o.wm = o.e.offsetWidth; }); A.forEach(o => o.e.classList.remove('nm'));
       for (const g of Object.values(G)) { const L = filtering() ? g.L.filter(o => o.on) : g.L, ps = L.map(o => price(o.t)).filter(Boolean), v = ps.map(p => p[0]), a = Math.min(...v), b = Math.max(...v), ap = ps.length && ps.every(p => p[1] !== 'o') ? '≈' : ''; g.n = L.length;
-        g.e.className = 'gz' + (filtering() ? ' lit' : ''); g.e.innerHTML = `<i><u style="background:${STYLE[g.z][4]}"></u>${esc(D.z[g.z].n.replace('LUMIÈRE ', '').replace(/^The /, ''))}</i><b>${ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() ? `<small>${L.length}/${g.L.length} tòa sáng</small>` : ''}`; g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; }
+        g.e.className = 'gz' + (filtering() ? ' lit' : ''); g.e.innerHTML = `<i><u style="background:${STYLE[g.z][4]}"></u>${esc(D.z[g.z].n.replace('LUMIÈRE ', '').replace(/^The /, ''))}</i><b>${ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() ? `<small>${L.length}/${g.L.length} tòa sáng</small>` : ''}`; }
+      for (const g of Object.values(G)) { g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; }
       const s = T[st.sel]; ring.visible = !!s; if (s) ring.position.set(s.a.x, 2, s.a.z); dirty = true;
     },
     fly(k) { const o = T[k], d = cam.position.clone().sub(C.target).setLength(W < 700 ? 420 : 380); const t = o.a.clone(); t.y = st.nk ? 0 : o.a.y * .5; go(t.clone().add(d), t); },
