@@ -433,7 +433,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .alltw { margin-top: 1.2rem } .alltw summary { cursor: pointer; font-weight: 700; padding: .7rem 0; color: var(--accent) }
 .vgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 2.2rem } .vcard h3 { margin-bottom: .3rem } .vt { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin-bottom: .3rem }
 .facts2, .how ul { margin: 1.2rem 0 0; padding-left: 1.1rem; display: grid; gap: .55rem; max-width: 75ch } .how p { max-width: 75ch }
-@media (max-width: 1000px) { .mgrid { grid-template-columns: minmax(0, 1fr) } .mcol, .panel { grid-column: 1; grid-row: auto } .panel { max-height: none; min-height: 0 } .mini:not([hidden]) { display: block } }
+@media (max-width: 1000px) { .mgrid { grid-template-columns: minmax(0, 1fr) } .mcol, .panel { grid-column: 1; grid-row: auto } .panel { max-height: none; min-height: 0; overflow: visible; overscroll-behavior: auto } .mini:not([hidden]) { display: block } }
 @media (max-width: 700px) {
   .stage { height: 62vh; height: 62svh; min-height: 380px; margin-inline: -16px; border-radius: 0; border-inline: 0 }
   .fg { grid-template-columns: minmax(0, 1fr); gap: .3rem } .fc { padding: .4rem .7rem } .vgrid { grid-template-columns: 1fr }
