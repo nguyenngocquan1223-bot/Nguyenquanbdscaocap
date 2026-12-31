@@ -170,16 +170,3 @@ body .resale b { font-size: 1.1rem }
 body .resale p { color: var(--muted); font-size: .95rem; margin: 0 }
 body .pcard { position: relative }
 body .pcard .sold { position: absolute; top: .75rem; left: .75rem; padding: .3rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 800; background: #7A2E12; color: #FFFFFF; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .6) }
-
-/* Khung dự phòng khi Zalo không mở được (lead.js) */
-body .zl-box { position: fixed; z-index: 60; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translateX(-50%); box-sizing: border-box;
-  width: min(400px, calc(100vw - 28px)); padding: 18px; background: #fff; color: #0E2230; border-radius: 18px; box-shadow: 0 18px 50px -10px rgba(0, 0, 0, .5); font: 500 .95rem/1.45 var(--f-body, system-ui, sans-serif) }
-body .zl-box[hidden] { display: none }
-body .zl-box b { display: block; font-size: 1.08rem; padding-right: 40px }
-body .zl-box p { margin: .35rem 0 .6rem; color: #46535E }
-body .zl-so { display: block; font-size: 1.5rem; letter-spacing: .02em; user-select: all; -webkit-user-select: all }
-body .zl-row { display: flex; gap: 8px; margin-top: .8rem }
-body .zl-row > * { flex: 1 1 0; display: grid; place-items: center; min-height: 46px; padding: 0 6px; border: 0; border-radius: 12px; background: #EAF1F6; color: #0E2230; font-family: inherit; font-weight: 700; font-size: .9rem; line-height: 1.15; text-align: center; text-decoration: none; cursor: pointer }
-body .zl-row .zl-copy { background: #0068FF; color: #fff; flex-grow: 1.25 }
-body .zl-x { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; background: none; color: #46535E; font: 400 1.7rem/1 system-ui; cursor: pointer }
-body .zl-box :focus-visible { outline: 3px solid #0E2230; outline-offset: 2px }
