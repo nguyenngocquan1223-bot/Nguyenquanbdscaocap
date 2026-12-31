@@ -147,22 +147,27 @@ function build3d() {
   const fd = new Color(0xe3ebe6), fn = new Color(0x22335f), sd = new Color(0xffdca6), sn = new Color(0xffb8a0), hd = new Color(0xcfe5fb), hn = new Color(0x7f9ad0), cw = new Color(0xffffff), cd = new Color(0x5b5f80), cs = new Color(0xffd9c4);
   // Nhìn toàn khu thì gộp nhãn theo dự án, lại gần mới hiện từng tòa
   const G = {}; Object.values(T).forEach(o => { const g = G[o.t.z] || (G[o.t.z] = { z: o.t.z, L: [], a: new Vector3() }); g.L.push(o); });
-  Object.values(G).forEach(g => { g.L.forEach(o => g.a.add(o.a)); g.a.divideScalar(g.L.length); g.a.y = Math.max(...g.L.map(o => o.a.y)); const e = g.e = document.createElement('button'); e.type = 'button'; e.className = 'gz'; e.tabIndex = -1; LB.appendChild(e); e.onclick = () => { const d = cam.position.clone().sub(C.target).setLength(W < 700 ? 600 : 500), t = g.a.clone(); t.y = 20; go(t.clone().add(d), t); }; });
-  const SPOT = []; for (const o of [8, 28, 50, 74, 100]) for (const d of [0, -45, 45, -90, 90]) SPOT.push([d, o]); SPOT.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); for (const o of [-10, -34, -60]) for (const d of [0, -50, 50]) SPOT.push([d, o]);
+  Object.values(G).forEach(g => { g.L.forEach(o => g.a.add(o.a)); g.a.divideScalar(g.L.length); g.a.y = Math.max(...g.L.map(o => o.a.y)); const e = g.e = document.createElement('button'); e.type = 'button'; e.className = 'gz'; e.tabIndex = -1; LB.appendChild(e); e.onclick = () => { focus = g.z; const d = cam.position.clone().sub(C.target).setLength(W < 700 ? 600 : 500), t = g.a.clone(); t.y = 20; go(t.clone().add(d), t); }; });
+  let focus = null; const grid = (os, ds) => os.flatMap(o => ds.map(d => [d, o])).sort((a, b) => Math.hypot(a[0], a[1] * 1.2) - Math.hypot(b[0], b[1] * 1.2)), CLOSE = [[0, 6], [0, 24], [0, 42], [0, 60]], NEAR = grid([-14, -5, 4, 14, 24], [0, -14, 14, -26, 26]), WIDE = grid([6, 28, 50, 72, 94, 116], [0, -40, 40, -80, 80]);
+  const SPOT = []; for (const o of [8, 28, 50, 74, 100, 130, 160]) for (const d of [0, -45, 45, -90, 90]) SPOT.push([d, o]); SPOT.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); for (const o of [-10, -34, -60]) for (const d of [0, -50, 50]) SPOT.push([d, o]); for (const d of [-140, 140, -185, 185, -230, 230]) for (const o of [0, 30, -30, 60, -60]) SPOT.push([d, o]);
   function labels() {
     let path = ''; const v = new Vector3(), used = [W <= 700 ? [0, 0, W, 60] : [0, 0, 420, 62]], put = (x0, y0, x1, y1) => used.some(u => x0 < u[2] && x1 > u[0] && y0 < u[3] && y1 > u[1]) ? false : (used.push([x0, y0, x1, y1]), true);
     for (const m of AM) { let ok = false; if (st.am) { v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, w = m.e.offsetWidth; ok = v.z < 1 && x > 14 && x < W - 14 && y > 24 && y < Hh; if (ok) { used.push([x - 13, y - 26, x + 13, y]); m.e.style.transform = `translate(${(x - 12).toFixed(1)}px,${(y - 26).toFixed(1)}px)`; } } m.e.style.visibility = ok ? 'visible' : 'hidden'; }
     const far = cam.position.distanceTo(C.target) > (W < 700 ? 760 : 660), gs = Object.values(G);
     for (const g of gs) g.e.style.visibility = 'hidden';
+    const groups = () => {
     if (far) for (const g of gs.filter(g => !filtering() || g.n).sort((a, b) => b.L.length - a.L.length)) { v.copy(g.a).project(cam); const x0 = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z > 1 || x0 < 0 || x0 > W || y < 0 || y > Hh) continue; let done = false;
       for (const [dx, off] of SPOT) { const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3, x0 + dx)); if (y - off - g.h > 1 && put(x - g.w / 2 - 3, y - off - g.h - 1, x + g.w / 2 + 3, y - off + 1)) { done = true; g.e.style.visibility = 'visible'; g.e.style.transform = `translate(${(x - g.w / 2).toFixed(1)}px,${(y - off - g.h).toFixed(1)}px)`; if (off > 0) path += `M${x.toFixed(1)} ${(y - off).toFixed(1)}L${x0.toFixed(1)} ${(y + 6).toFixed(1)}`; } if (done) break; } }
-    const it = Object.values(T).filter(o => { if (far && o.t.k !== st.sel) { o.e.style.visibility = 'hidden'; return false; } return true; }).map(o => { v.copy(o.a).project(cam); return { o, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * Hh, z: v.z, pr: (o.t.k === st.sel ? 100 : 0) + (o.on && filtering() ? 10 : 0) + (o.t.vr === 2 ? .3 : 0) - v.z }; }).sort((a, b) => b.pr - a.pr);
+    };
+    if (W < 700) groups();
+    const it = Object.values(T).map(o => { v.copy(o.a).project(cam); return { o, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * Hh, z: v.z, pr: (o.t.k === st.sel ? 100 : 0) + (o.on && filtering() ? 10 : 0) + (o.t.z === focus ? 5 : 0) + (o.t.vr === 2 ? .3 : 0) - v.z }; }).sort((a, b) => b.pr - a.pr);
     for (const i of it) {
-      const { o } = i, w = o.w || 60, h = o.t.k === st.sel ? 32 : 21; let ok = false, off = 0; const vis = i.z < 1 && i.x > w / 2 && i.x < W - w / 2 && i.y > 40 && i.y < Hh + 10;
-      if (vis && !(filtering() && !o.on && o.t.k !== st.sel)) for (off of [6, 24, 42, 60]) if (i.y - off - h > 1 && put(i.x - w / 2 - 1, i.y - off - h, i.x + w / 2 + 1, i.y - off)) { ok = true; break; }
+      const { o } = i, sel = o.t.k === st.sel, mini = far && !sel, w = (mini ? o.wm : o.w) || 60, h = sel ? 32 : mini ? 16 : 21; let ok = false, off = 0, dx = 0; const vis = i.z < 1 && i.x > w / 2 && i.x < W - w / 2 && i.y > 40 && i.y < Hh + 10; o.e.classList.toggle('nm', mini); o.e.classList.toggle('gt-cur', !far && o.t.z === focus);
+      if (vis && !(filtering() && !o.on && !sel)) for ([dx, off] of mini ? NEAR : o.t.z === focus ? WIDE : CLOSE) { const x = i.x + dx; if (x > w / 2 && x < W - w / 2 && i.y - off - h > 1 && put(x - w / 2 - 1, i.y - off - h, x + w / 2 + 1, i.y - off)) { ok = true; break; } }
       o.e.style.visibility = ok ? 'visible' : 'hidden';
-      if (ok) { o.e.style.transform = `translate(${(i.x - w / 2).toFixed(1)}px,${(i.y - off - h).toFixed(1)}px)`; path += `M${i.x.toFixed(1)} ${(i.y - off - 2).toFixed(1)}V${i.y.toFixed(1)}`; }
+      if (ok) { o.e.style.transform = `translate(${(i.x + dx - w / 2).toFixed(1)}px,${(i.y - off - h).toFixed(1)}px)`; if (off > 0) path += `M${(i.x + dx).toFixed(1)} ${(i.y - off - 2).toFixed(1)}L${i.x.toFixed(1)} ${i.y.toFixed(1)}`; }
     }
+    if (W >= 700) groups();
     lines.setAttribute('d', path);
     for (const m of marks) { v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, w = m.e.offsetWidth; const ok = v.z < 1 && x > w / 2 && x < W - w / 2 && y > 20 && y < Hh - 10 && put(x - w / 2, y - 9, x + w / 2, y + 9); m.e.style.visibility = ok ? 'visible' : 'hidden'; if (ok) m.e.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - 9).toFixed(1)}px)`; }
   }
@@ -187,8 +192,8 @@ function build3d() {
   return {
     sync() {
       box.classList.toggle('dusk', filtering() || !!st.dusk); const sb = $('#sun'); sb.setAttribute('aria-pressed', !!st.dusk || filtering()); sb.disabled = filtering();
-      for (const o of Object.values(T)) { o.on = match(o.t); const p = price(o.t); o.e.innerHTML = `<b>${p ? lab(p).replace(' tỷ', '') : '–'}</b> <i>${esc(o.t.n)}</i>`; o.e.className = 'gtag' + (filtering() && o.on ? ' lit' : '') + (o.t.k === st.sel ? ' sel' : ''); o.e.setAttribute('aria-label', `${o.t.n}, ${lab(p)}`); }
-      for (const o of Object.values(T)) o.w = o.e.offsetWidth;
+      for (const o of Object.values(T)) { o.on = match(o.t); const p = price(o.t); o.e.innerHTML = `<b>${esc(o.t.n)}</b><s>${esc(o.t.k.replace('LOP', 'LOP '))}</s> <i>${p ? lab(p) : 'chưa có giá'}</i>`; o.e.className = 'gtag' + (filtering() && o.on ? ' lit' : '') + (o.t.k === st.sel ? ' sel' : ''); o.e.setAttribute('aria-label', `${o.t.n}, ${lab(p)}`); }
+      for (const o of Object.values(T)) { o.w = o.e.offsetWidth; o.e.classList.add('nm'); o.wm = o.e.offsetWidth; o.e.classList.remove('nm'); }
       for (const g of Object.values(G)) { const L = filtering() ? g.L.filter(o => o.on) : g.L, ps = L.map(o => price(o.t)).filter(Boolean), v = ps.map(p => p[0]), a = Math.min(...v), b = Math.max(...v), ap = ps.length && ps.every(p => p[1] !== 'o') ? '≈' : ''; g.n = L.length;
         g.e.className = 'gz' + (filtering() ? ' lit' : ''); g.e.innerHTML = `<i><u style="background:${STYLE[g.z][4]}"></u>${esc(D.z[g.z].n.replace('LUMIÈRE ', '').replace(/^The /, ''))}</i><b>${ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() ? `<small>${L.length}/${g.L.length} tòa sáng</small>` : ''}`; g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; }
       const s = T[st.sel]; ring.visible = !!s; if (s) ring.position.set(s.a.x, 2, s.a.z); dirty = true;
