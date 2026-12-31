@@ -9,6 +9,7 @@ Website tĩnh của chuyên viên kinh doanh Nguyễn Ngọc Quân (hệ thống
 - `the-fullton/`: dự án thấp tầng của CapitaLand Development tại Ocean Park 3
 - `lumiere-springbay/`, `masteri-grand-coast/`: dự án của Masterise Homes tại Ocean Park 2
 - `lumiere-hanoi-seasons-garden/` (HSG), `lumiere-essence-peak/` (LEP), `lumiere-prime-hills/` (LPH), `masteri-era-landmark/` (MEL), `masteri-trinity-square/` (MTS), `lumiere-ocean-crest/` (LOC), `lumiere-orient-pearl/` (LOP): dự án Masterise Homes, mỗi tên kèm mã viết tắt
+- `masteri-waterfront/`, `the-senique/`, `the-sapphire/`, `the-zenpark/`, `the-pavilion/`, `the-zurich/`, `the-beverly/`, `the-london/`, `the-paris/`: các dự án căn hộ Vinhomes Ocean Park 1 đã bán hết, chỉ nhận chuyển nhượng và ký gửi. The Bayfront chưa mở bán nên chưa có trang
 
 Ảnh lấy từ tài liệu chủ đầu tư, xuất ở kích thước gốc, không phóng to.
 Triển khai: Netlify, nhánh `main`, không cần lệnh build, thư mục publish là thư mục gốc.
