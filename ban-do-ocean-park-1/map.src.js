@@ -29,8 +29,10 @@ function rangeTxt() { const a = st.lo, b = st.hi, f = x => vn(x, x % 1 ? 1 : 0);
 
 function wire() {
   const dl = $('#amdlg'); $('#amx').onclick = () => dl.close(); dl.addEventListener('click', e => { if (e.target === dl) dl.close(); });
+  // Trên điện thoại, cú chạm vừa mở hộp sinh thêm một cú bấm: bỏ qua để hộp không đóng ngay
+  dl.addEventListener('click', e => { if (performance.now() - dlT < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('#amprev').onclick = () => openAm(amI - 1); $('#amnext').onclick = () => openAm(amI + 1);
-  $('#amsee').onclick = () => { dl.close(); $('#stage').scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); st.amk = amI; map.see(amI); };
+  $('#amsee').onclick = () => { dl.close(); $('#stage').scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); st.amk = amI; map.mode('am'); map.see(amI); };
   $$('[data-type]').forEach(b => b.onclick = () => { st.type = b.dataset.type; update(); });
   $$('[data-r]').forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') === 'true'; const [a, c] = b.dataset.r.split('-'); st.lo = on || !a ? null : +a; st.hi = on || !c ? null : +c; $('#lo').value = st.lo ?? ''; $('#hi').value = st.hi ?? ''; update(); });
   const num = v => { const x = parseFloat(String(v).replace(',', '.')); return x > 0 ? x : null; };
@@ -52,7 +54,7 @@ function update() {
   $$('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === st.type));
   $$('[data-r]').forEach(b => { const [a, c] = b.dataset.r.split('-'); b.setAttribute('aria-pressed', (a ? +a : null) === st.lo && (c ? +c : null) === st.hi); });
   const m = D.t.filter(match).sort((a, b) => (price(a) ? price(a)[0] : 99) - (price(b) ? price(b)[0] : 99));
-  const f = filtering(), r = rangeTxt(); if (f && st.nk && map) map.noi(false);
+  const f = filtering(), r = rangeTxt(); if (f && (st.nk || st.am) && map) map.mode('apt');
   $('#count').innerHTML = f ? `<b>${m.length}/${D.t.length} tòa</b> sáng đèn: ${[r && 'giá trung bình ' + TYPES[st.type] + ' ' + r, st.view && 'hướng nhìn đẹp'].filter(Boolean).join(', ')}` : `<b>${D.t.length} tòa</b>, đang xem giá trung bình ${TYPES[st.type]}`;
   // Gợi ý loại căn khác khi tầm tiền chưa khớp giá trung bình
   let h = '';
@@ -98,7 +100,7 @@ function panel() {
 
 // Phút đi bộ ước tính: đường chim bay nhân 1,35, tỷ lệ 2,95 m mỗi đơn vị bản vẽ, 75 m mỗi phút
 const amWalk = q => D.t.map(t => [t, Math.max(1, Math.round(Math.hypot(t.c[0] - q.x, t.c[1] - q.y) * 2.95 * 1.35 / 75))]).sort((a, b) => a[1] - b[1]).slice(0, 4);
-let amI = 0;
+let amI = 0, dlT = -999;
 function openAm(i) {
   amI = (i + D.am.length) % D.am.length; const q = D.am[amI], d = $('#amdlg');
   $('#amimg').src = `ti/${q.k}.webp`; $('#amimg').alt = q.n; $('#amname').textContent = q.n; $('#amkind').textContent = { c: 'Ảnh chụp', p: 'Ảnh phối cảnh', m: 'Ảnh minh họa' }[q.l]; $('#amtext').textContent = q.d;
@@ -141,65 +143,66 @@ function build3d() {
   let armed = false; cv.addEventListener('pointerdown', () => { armed = true; }); box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') armed = false; });
   cv.addEventListener('wheel', e => { if (!armed && !e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true });
   let cut = 0, W = 0, Hh = 0, dirty = true, mode = 0, anim = null, lt = 0;
-  const homeView = () => { const nar = W < 700, d = nar ? 1540 : W / Hh > 1.6 ? 1060 : W < 1100 ? 1060 : 1010; const t = nar ? P(520, 560) : P(590, 575); return [t.clone().add(new Vector3(-.12 * d, .6 * d, .8 * d)), t]; };
+  const homeView = () => { const nar = W < 700, d = nar ? 1540 : W / Hh > 1.6 ? 1060 : W < 1100 ? 1060 : 1010; const t = nar ? P(520, 545) : P(572, 535); return [t.clone().add(new Vector3(-.12 * d, .6 * d, .8 * d)), t]; };
   const go = (p, t) => { if (reduce) { cam.position.copy(p); C.target.copy(t); C.update(); dirty = true; return; } anim = { t0: performance.now(), a: cam.position.clone(), b: p, c: C.target.clone(), d: t }; dirty = true; };
   const size = () => { const r = box.getBoundingClientRect(); if (!r.width) return; const first = !W; W = r.width; Hh = r.height; R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix(); if (first) { const [p, t] = homeView(); cam.position.copy(p); C.target.copy(t); C.update(); } dirty = true; };
   new ResizeObserver(size).observe(box); size();
   C.addEventListener('change', () => { dirty = true; const t = C.target; t.x = Math.max(-560, Math.min(560, t.x)); t.z = Math.max(-430, Math.min(430, t.z)); });
   C.addEventListener('start', () => { anim = null; });
+  C.addEventListener('end', () => { const g = G[focus]; if (g && (Math.hypot(C.target.x - g.a.x, C.target.z - g.a.z) > g.r * 1.7 + 20 || cam.position.distanceTo(C.target) > 760)) { focus = null; dirty = true; } });
   if (low) LB.classList.add('touch');
   const onTag = e => { if (!low) return null; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let b = null; for (const q of shown) if (q.e.onclick || q.e.dataset.toa) { const px = q.x - 5, py = q.y - 5; if (x >= px && x <= px + q.w + 10 && y >= py && y <= py + q.h + 10) { const d = Math.hypot(x - q.x - q.w / 2, y - q.y - q.h / 2); if (!b || d < b.d) b = { e: q.e, d }; } } return b && b.e; };
   const ray = new Raycaster(), v2 = new Vector2(); let dn = null;
   const pick = e => { const r = cv.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, cam); const h = ray.intersectObjects(hits)[0]; return h && h.object.userData.k; };
   cv.addEventListener('pointerdown', e => dn = [e.clientX, e.clientY]);
-  cv.addEventListener('pointerup', e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < (low ? 10 : 6)) { const g = onTag(e); if (g) { g.click(); dn = null; return; } const k = pick(e); if (k) select(k, false); } dn = null; });
+  cv.addEventListener('pointerup', e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < (low ? 10 : 6)) { const g = onTag(e); if (g) { dlT = performance.now(); g.click(); dn = null; return; } const k = pick(e); if (k) select(k, false); } dn = null; });
   cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) cv.style.cursor = pick(e) ? 'pointer' : 'grab'; });
   const zoom = f => { const o = cam.position.clone().sub(C.target).multiplyScalar(f); const L = o.length(); o.setLength(Math.max(C.minDistance, Math.min(C.maxDistance, L))); go(C.target.clone().add(o), C.target.clone()); };
   $('#zin').onclick = () => zoom(.7); $('#zout').onclick = () => zoom(1.4);
   $('#rot').onclick = () => { const o = cam.position.clone().sub(C.target).applyAxisAngle(new Vector3(0, 1, 0), Math.PI / 4); go(C.target.clone().add(o), C.target.clone()); };
   $('#sun').onclick = () => { st.dusk = !st.dusk; map.sync(); };
-  $('#amb').onclick = () => { st.am = !st.am; st.amk = null; $('#amb').setAttribute('aria-pressed', !!st.am); LB.classList.toggle('amon', !!st.am); if (st.am && st.nk) map.noi(false); dirty = true; };
-  $('#nkb').onclick = () => map.noi(!st.nk);
-  $('#home').onclick = () => { const [p, t] = homeView(); go(p, t); };
+  $('#apt').onclick = () => map.mode('apt'); $('#amb').onclick = () => { st.amk = null; map.mode('am'); }; $('#nkb').onclick = () => map.mode('nk');
+  $('#home').onclick = () => { focus = null; const [p, t] = homeView(); go(p, t); };
 
   const fd = new Color(0xe3ebe6), fn = new Color(0x22335f), sd = new Color(0xffdca6), sn = new Color(0xffb8a0), hd = new Color(0xcfe5fb), hn = new Color(0x7f9ad0), cw = new Color(0xffffff), cd = new Color(0x5b5f80), cs = new Color(0xffd9c4);
   // Nhìn toàn khu thì gộp nhãn theo dự án, lại gần mới hiện từng tòa
   const G = {}; Object.values(T).forEach(o => { const g = G[o.t.z] || (G[o.t.z] = { z: o.t.z, L: [], a: new Vector3() }); g.L.push(o); });
-  Object.values(G).forEach(g => { g.L.forEach(o => g.a.add(o.a)); g.a.divideScalar(g.L.length); g.r = Math.max(26, ...g.L.map(o => Math.hypot(o.a.x - g.a.x, o.a.z - g.a.z) + 12)); g.hy = Math.max(...g.L.map(o => o.hy));  g.a.y = g.hy + 7; const e = g.e = document.createElement('button'); e.type = 'button'; e.className = 'gz'; e.tabIndex = -1; LB.appendChild(e); e.onclick = () => { focus = g.z; const d = steep(st.nk ? 1.15 : .8).setLength(st.nk ? Math.min(W < 700 ? 480 : 340, Math.max(150, g.r * (W < 700 ? 5.4 : 3.9))) : W < 700 ? 600 : 500), t = g.a.clone(); t.y = st.nk ? 0 : 20; go(t.clone().add(d), t); }; });
+  Object.values(G).forEach(g => { g.L.forEach(o => g.a.add(o.a)); g.a.divideScalar(g.L.length); g.r = Math.max(26, ...g.L.map(o => Math.hypot(o.a.x - g.a.x, o.a.z - g.a.z) + 12)); g.hy = Math.max(...g.L.map(o => o.hy));  g.a.y = g.hy + 7; const e = g.e = document.createElement('button'); e.type = 'button'; e.className = 'gz'; e.tabIndex = -1; LB.appendChild(e); e.onclick = () => { focus = g.z; const d = steep(st.nk || st.am ? 1.15 : .8).setLength(st.nk ? Math.min(W < 700 ? 480 : 340, Math.max(150, g.r * (W < 700 ? 5.4 : 3.9))) : W < 700 ? 600 : 500), t = g.a.clone(); t.y = st.nk ? 0 : 20; go(t.clone().add(d), t); }; });
   // Nâng góc nhìn để thấy sân trong giữa các tòa: k là tỷ lệ cao trên xa
   const steep = k => { const d = cam.position.clone().sub(C.target), f = Math.hypot(d.x, d.z) || 1; d.y = Math.max(d.y, f * k); return d; };
-  let focus = null; const grid = (os, ds) => os.flatMap(o => ds.map(d => [d, o])).sort((a, b) => Math.hypot(a[0], a[1] * 1.2) - Math.hypot(b[0], b[1] * 1.2)), CLOSE = [[0, 6], [0, 24], [0, 42], [0, 60]], NEAR = grid([-14, -5, 4, 14, 24], [0, -14, 14, -26, 26]), WIDE = grid([6, 28, 50, 72, 94, 116], [0, -40, 40, -80, 80]);
-  const SPOT = []; for (const o of [8, 28, 50, 74, 100, 130, 160]) for (const d of [0, -45, 45, -90, 90]) SPOT.push([d, o]); SPOT.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); for (const o of [-10, -34, -60]) for (const d of [0, -50, 50]) SPOT.push([d, o]); for (const d of [-140, 140, -185, 185, -230, 230]) for (const o of [0, 30, -30, 60, -60]) SPOT.push([d, o]);
+  let focus = null; const grid = (os, ds) => os.flatMap(o => ds.map(d => [d, o])).sort((a, b) => Math.hypot(a[0], a[1] * 1.2) - Math.hypot(b[0], b[1] * 1.2)), CLOSE = [[0, 6], [0, 24], [0, 42], [0, 60]], NEAR = grid([-26, -14, -5, 4, 14, 24, 34], [0, -14, 14, -26, 26, -38, 38]), WIDE = grid([6, 28, 50, 72, 94, 116], [0, -40, 40, -80, 80]);
+  const SPOT = []; for (const o of [6, 24, 42, 60, 80, 105, 130]) for (const d of [0, -35, 35, -65, 65, -95, 95]) SPOT.push([d, o]); for (const o of [-14, -36]) for (const d of [-60, 60, -95, 95]) SPOT.push([d, o]); SPOT.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1])); for (const d of [-140, 140, -185, 185]) for (const o of [0, 30, 60, -30]) SPOT.push([d, o]);
   const shown = [], pos = (e, x, y, a, ax, ay, w, h) => { e.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; shown.push({ e, x, y, a, dx: x - ax, dy: y - ay, w, h }); }, show = (e, on) => { if (e._v !== on) { e._v = on; e.style.visibility = on ? 'visible' : 'hidden'; } };
   const vq = new Vector3();
   function slide() {
     for (const q of shown) { vq.copy(q.a).project(cam); q.x = (vq.x + 1) / 2 * W + q.dx; q.y = (1 - vq.y) / 2 * Hh + q.dy; const on = vq.z < 1 && q.x > -q.w * .5 && q.x < W - q.w * .5 && q.y > (W < 700 ? 58 : 0) && q.y < Hh - 8; show(q.e, on); if (on) q.e.style.transform = `translate3d(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px,0)`; }
   }
-  // Chỗ đặt thẻ ảnh quanh vị trí thật: gần trước, xa sau
-  const ring2 = (xs, ys) => xs.flatMap(x => ys.map(y => [x, y])).sort((a, b) => Math.hypot(a[0], a[1] * 1.1) - Math.hypot(b[0], b[1] * 1.1));
-  const AWIDE = ring2([0, 30, -30, 60, -60, 90, -90, 130, -130, 170, -170], [-12, -40, -70, -100, -135, -170, -210, 14, 40, 70, 100, 130]).filter(p => Math.hypot(...p) < 235), AMID = ring2([0, 30, -30, 60, -60, 90, -90, 120, -120], [-10, -35, -65, -95, 12, 40, 70]).filter(p => Math.hypot(...p) < 125), ANEAR = ring2([0, 22, -22, 44, -44], [-8, -26, 8, 24]);
+  // Ghim ảnh: đủ chỗ thì ảnh kèm tên, chật thì ảnh nhỏ, chật nữa thì chấm tròn; phóng to sẽ hiện dần
+  const LAND = ['ho-ngoc-trai', 'bien-ho', 'vincom', 'vinuni'];
+  const ctlW = $('.mctl').offsetWidth + 22;
   function labels() {
     shown.length = 0;
-    let path = ''; const v = new Vector3(), used = [W <= 700 ? [0, 0, W, 60] : [0, 0, 420, 62]], put = (x0, y0, x1, y1) => used.some(u => x0 < u[2] && x1 > u[0] && y0 < u[3] && y1 > u[1]) ? false : (used.push([x0, y0, x1, y1]), true);
-    let ap = ''; const am = () => {
-      const nar = W < 700, on = st.am, near = cam.position.distanceTo(C.target) < 700, w = on ? (nar ? 80 : 108) : nar ? 38 : 92, h = on ? (nar ? 72 : 98) : nar ? 38 : 84;
-      for (const m of st.amk == null ? AM : [AM[st.amk], ...AM.filter((_, i) => i !== st.amk)]) { m.on = false; if (st.nk || !on && (filtering() || st.sel || (nar && !near && m.q.l === 'p'))) { show(m.e, false); continue; }
-        v.copy(m.a).project(cam); const ax = (v.x + 1) / 2 * W, ay = (1 - v.y) / 2 * Hh; if (v.z < 1 && ax > 4 && ax < W + (nar ? 25 : 150) && ay > 30 && ay < Hh - 4)
-          for (const [dx, dy] of on ? AWIDE : nar ? ANEAR : AMID) { const x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, ax + dx)), y0 = dy < 0 ? ay + dy - h : ay + dy; if (y0 < 2 || y0 + h > Hh - 3 || !put(x - w / 2 - 3, y0 - 3, x + w / 2 + 3, y0 + h + 3)) continue; m.on = true; pos(m.e, x - w / 2, y0, m.a, ax, ay, w, h); ap += `M${x.toFixed(1)} ${(dy < 0 ? y0 + h : y0).toFixed(1)}L${ax.toFixed(1)} ${ay.toFixed(1)}m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0`; break; }
-        show(m.e, m.on); }
+    let path = ''; const v = new Vector3(), used = [[0, 0, W <= 700 ? W : ctlW, 62]], put = (x0, y0, x1, y1) => used.some(u => x0 < u[2] && x1 > u[0] && y0 < u[3] && y1 > u[1]) ? false : (used.push([x0, y0, x1, y1]), true);
+    const am = () => {
+      const nar = W < 700, D1 = nar ? 40 : 58, D2 = nar ? 26 : 34, TW = nar ? 76 : 96, TH2 = nar ? 23 : 27;
+      const L = st.amk == null ? AM : [AM[st.amk], ...AM.filter((_, i) => i !== st.amk)], todo = [];
+      for (const m of L) { m.on = false; if (st.nk || !st.am && (filtering() || st.sel || focus || !LAND.includes(m.q.k))) { show(m.e, false); continue; }
+        v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z > 1 || x < 14 || x > W - 14 || y < 60 || y > Hh - 6) { show(m.e, false); continue; } todo.push([m, x, y]); }
+      const lv = (m, x, y, k) => { const w = k === 1 ? TW : k === 2 ? D2 : 14, up = k === 1 ? D1 + 7 : k === 2 ? D2 + 6 : 7, h = k === 1 ? up + TH2 : k === 2 ? up : 14; if (k === 1 && (x < w / 2 || x > W - w / 2 || y + TH2 > Hh)) return false; if (k < 3 && !LAND.includes(m.q.k) && todo.some(([q, a, b]) => q !== m && a > x - w / 2 - 6 && a < x + w / 2 + 6 && b > y - up - 6 && b < y - up + h + 6)) return false; if (!put(x - w / 2 - 2, y - up - 2, x + w / 2 + 2, y - up + h + 1)) return false; m.on = true; m.lv = k; m.e.dataset.lv = k; pos(m.e, x - w / 2, y - up, m.a, x, y, w, h); show(m.e, true); return true; };
+      const rest = todo.filter(([m, x, y]) => !lv(m, x, y, 1)), r2 = rest.filter(([m, x, y]) => !lv(m, x, y, 2)); r2.forEach(([m, x, y]) => [[0, 0], [18, 0], [-18, 0], [0, 18], [0, -18], [30, 14], [-30, 14]].some(([a, b]) => lv(m, x + a, y + b, 3)) || show(m.e, false));
     };
     if (st.am) am();
     const far = cam.position.distanceTo(C.target) > (W < 700 ? 760 : 660), gs = Object.values(G);
     for (const g of gs) g.on = false;
     const groups = () => {
-    if (far) for (const g of gs.filter(g => !filtering() || g.n).sort((a, b) => b.L.length - a.L.length)) { v.copy(g.a).project(cam); const x0 = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z > 1 || x0 < 0 || x0 > W || y < 0 || y > Hh) continue; let done = false;
+    if (far) for (const g of gs.filter(g => !filtering() || g.n).map(g => { v.copy(g.a).project(cam); g.sy = -v.y; return g; }).sort((a, b) => a.sy - b.sy)) { v.copy(g.a).project(cam); const x0 = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z > 1 || x0 < 0 || x0 > W || y < 0 || y > Hh) continue; let done = false;
       for (const [dx, off] of SPOT) { if (W < 700 && Math.abs(dx) > 90) continue; const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3, x0 + dx)); if (y - off - g.h > 1 && put(x - g.w / 2 - 3, y - off - g.h - 1, x + g.w / 2 + 3, y - off + 1)) { done = true; g.on = true; pos(g.e, x - g.w / 2, y - off - g.h, g.a, x0, y, g.w, g.h); if (off > 0) path += `M${x.toFixed(1)} ${(y - off).toFixed(1)}L${x0.toFixed(1)} ${(y + 6).toFixed(1)}`; } if (done) break; } }
     };
-    const chips = () => { const nks = focus ? [...NK].sort((a, b) => (b.z === focus) - (a.z === focus)) : NK;const nd = cam.position.distanceTo(C.target); for (const m of nks) { let ok = false; if (st.nk && nd < (W < 700 ? 560 : 640)) { const w = m.w || (m.w = m.e.offsetWidth), h = 19; v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z < 1 && x > w / 2 && x < W - w / 2 && y > 60 && y < Hh - 4) for (const o of [4, 16, 28]) if (put(x - w / 2 - 1, y - o - h, x + w / 2 + 1, y - o)) { ok = true; pos(m.e, x - w / 2, y - o - h, m.a, x, y, w, h); break; } } show(m.e, ok); } };
-    const gz = !st.am || filtering(); if (W < 700 && gz) groups();
+    const chips = () => { const nks = NK.filter(m => { const ok = !focus || m.z === focus; if (!ok) show(m.e, false); return ok; });const nd = cam.position.distanceTo(C.target); for (const m of nks) { let ok = false; if (st.nk && nd < (W < 700 ? 560 : 640)) { const w = m.w || (m.w = m.e.offsetWidth), h = 19; v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z < 1 && x > w / 2 && x < W - w / 2 && y > 60 && y < Hh - 4) for (const o of [4, 16, 28]) if (put(x - w / 2 - 1, y - o - h, x + w / 2 + 1, y - o)) { ok = true; pos(m.e, x - w / 2, y - o - h, m.a, x, y, w, h); break; } } show(m.e, ok); } };
+    const gz = true; if (W < 700 && gz) groups();
     if (st.nk) chips(); const it = Object.values(T).map(o => { v.copy(o.a).project(cam); return { o, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * Hh, z: v.z, pr: (o.t.k === st.sel ? 100 : 0) + (o.on && filtering() ? 10 : 0) + (o.t.z === focus ? 5 : 0) + (o.t.vr === 2 ? .3 : 0) - v.z }; }).sort((a, b) => b.pr - a.pr);
     for (const i of it) {
-      const { o } = i, sel = o.t.k === st.sel, mini = (far || st.nk) && !sel, w = (mini ? o.wm : o.w) || 60, h = sel ? 32 : mini ? 16 : 21; let ok = false, off = 0, dx = 0; const vis = !(st.nk && !sel && (far || focus && o.t.z !== focus)) && i.z < 1 && i.x > w / 2 && i.x < W - w / 2 && i.y > 40 && i.y < Hh + 10; o.e.classList.toggle('nm', mini); o.e.classList.toggle('gt-cur', !far && !st.nk && o.t.z === focus);
+      const { o } = i, sel = o.t.k === st.sel, mini = (far || st.nk || focus && o.t.z !== focus && !filtering()) && !sel, w = (mini ? o.wm : o.w) || 60, h = sel ? 32 : mini ? 16 : 21; let ok = false, off = 0, dx = 0; const vis = !(st.am && !sel) && !(st.nk && !sel && (far || focus && o.t.z !== focus)) && i.z < 1 && i.x > w / 2 && i.x < W - w / 2 && i.y > 40 && i.y < Hh + 10; o.e.classList.toggle('nm', mini); o.e.classList.toggle('gt-cur', !far && !st.nk && o.t.z === focus);
       if (vis && !(filtering() && !o.on && !sel)) for ([dx, off] of mini ? NEAR : o.t.z === focus ? WIDE : CLOSE) { const x = i.x + dx; if (x > w / 2 && x < W - w / 2 && i.y - off - h > 1 && put(x - w / 2 - 1, i.y - off - h, x + w / 2 + 1, i.y - off)) { ok = true; break; } }
       show(o.e, ok);
       if (ok) { pos(o.e, i.x + dx - w / 2, i.y - off - h, o.a, i.x, i.y, w, h); if (off > 0) path += `M${(i.x + dx).toFixed(1)} ${(i.y - off - 2).toFixed(1)}L${i.x.toFixed(1)} ${i.y.toFixed(1)}`; }
@@ -208,7 +211,7 @@ function build3d() {
     if (!st.nk) chips();
     if (!st.am) am();
     for (const g of gs) show(g.e, g.on);
-    lines.setAttribute('d', path); $('#amlines').setAttribute('d', ap);
+    lines.setAttribute('d', path);
     for (const m of marks) { if (AM.some(q => q.on && q.q.n.includes(m.n))) { show(m.e, false); continue; } v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, w = m.w || (m.w = m.e.offsetWidth); const ok = v.z < 1 && x > w / 2 && x < W - w / 2 && y > 20 && y < Hh - 10 && put(x - w / 2, y - 9, x + w / 2, y + 9); show(m.e, ok); if (ok) pos(m.e, x - w / 2, y - 9, m.a, x, y, w, 18); }
   }
   function paint() {
@@ -249,9 +252,12 @@ function build3d() {
     },
     fly(k) { const o = T[k], d = cam.position.clone().sub(C.target).setLength(W < 700 ? 420 : 380); const t = o.a.clone(); t.y = st.nk ? 0 : o.a.y * .5; go(t.clone().add(d), t); },
     // Chế độ Nội khu: hạ các tòa còn chân đế để lộ sân, bể bơi, sân thể thao bên trong
-    noi(on) { st.nk = on; $('#nkb').setAttribute('aria-pressed', on); LB.classList.toggle('noi', on); if (on && st.am) { st.am = false; $('#amb').setAttribute('aria-pressed', false); LB.classList.remove('amon'); }
-      map.sync(); if (on) { const far = cam.position.distanceTo(C.target) > 700, t = far ? P(W < 700 ? 470 : 455, W < 700 ? 610 : 590) : C.target.clone(); t.y = 0; const d = steep(1.15); if (far) d.setLength(W < 700 ? 900 : 700); go(t.clone().add(d), t); } },
-    home() { const [p, t] = homeView(); go(p, t); },
+mode(v) { st.am = v === 'am'; st.nk = v === 'nk'; [['#apt', v === 'apt'], ['#amb', st.am], ['#nkb', st.nk]].forEach(([q, on]) => $(q).setAttribute('aria-pressed', on)); LB.classList.toggle('noi', st.nk); LB.classList.toggle('amon', st.am);
+      // Chế độ Tiện ích: tòa nhà thành khối kính mờ để ảnh nổi lên
+      for (const o of Object.values(T)) for (const [m, a] of [[o.m, .34], [o.top, .5], [o.bm, .12]]) { m.transparent = st.am; m.opacity = st.am ? a : 1; m.needsUpdate = true; }
+      R.shadowMap.needsUpdate = true; map.sync(); if (st.am && !focus && st.amk == null && cam.position.distanceTo(C.target) > 700) { const t = W < 700 ? P(560, 560) : P(650, 575); go(t.clone().add(steep(1.05).setLength(W < 700 ? 1640 : 1180)), t); }
+      if (st.nk) { const far = cam.position.distanceTo(C.target) > 700, t = far ? P(W < 700 ? 470 : 455, W < 700 ? 610 : 590) : C.target.clone(); t.y = 0; const d = steep(1.15); if (far) d.setLength(W < 700 ? 900 : 700); go(t.clone().add(d), t); } },
+    home() { focus = null; const [p, t] = homeView(); go(p, t); },
     see(i) { const m = AM[i], d = cam.position.clone().sub(C.target); d.y = Math.max(d.y, d.length() * .55); d.setLength(W < 700 ? 470 : 430); go(m.a.clone().add(d), m.a.clone()); }
   };
 }
