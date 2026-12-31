@@ -1,6 +1,7 @@
 // Dựng cảnh: mặt đất, nước, cây, nhà, tòa căn hộ. Mọi hoa văn vẽ bằng canvas nên không phải tải ảnh.
 import { Mesh, MeshStandardMaterial, MeshLambertMaterial, MeshBasicMaterial, PlaneGeometry, ShapeGeometry, Shape, Path, BufferGeometry, Float32BufferAttribute, CanvasTexture, RepeatWrapping, SRGBColorSpace, InstancedMesh, Object3D, Color, SphereGeometry, IcosahedronGeometry, CylinderGeometry, ConeGeometry, BackSide, PMREMGenerator, Scene, DoubleSide, Points, PointsMaterial, AdditiveBlending } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { noikhu } from './noikhu.js';
 
 export const OX = 650, OY = 610, FL = 1.45, TH = 8.2;
 const RX = 80, RY = 190, RW = 1130, RH = 890; // vùng mặt đất vẽ chi tiết
@@ -108,9 +109,10 @@ export function world(S, R, D, low) {
   // Sân vườn, bể bơi, sân thể thao trong cụm tòa
   const T = Object.fromEntries(D.t.map(t => [t.k, t.c])), cen = ks => ks.reduce((a, q) => [a[0] + T[q][0] / ks.length, a[1] + T[q][1] / ks.length], [0, 0]);
   const cl = [['S1.05', 'S1.06', 'S1.07'], ['S1.08', 'S1.09'], ['S1.01', 'S1.02', 'S1.03'], ['S1.10', 'S1.11', 'S1.12'], ['S2.02', 'S2.03', 'S2.05'], ['S2.06', 'S2.07', 'S2.08', 'S2.09'], ['S2.10', 'S2.11', 'S2.12'], ['S2.15', 'S2.16', 'S2.17'], ['S2.18', 'S2.19'], ['R1.01', 'R1.02', 'R1.03', 'R1.05'], ['P1', 'P2', 'P3', 'P4'], ['ZR1', 'ZR2', 'ZR3'], ['BE1', 'BE2', 'BE4'], ['LD1', 'LD2', 'LD3'], ['PR1', 'PR2', 'PR5', 'PR6'], ['M1', 'M2', 'M3'], ['H1', 'H2', 'H3'], ['L1', 'L2', 'L3'], ['LOP1', 'LOP2'], ['LOP3', 'LOP4'], ['SE1', 'SE2', 'SEP']];
-  cl.forEach((ks, i) => { const [x, y] = cen(ks), a = (i % 2 ? -.6 : .55); path(g, rect(x, y, a, 26, 20), 1); g.fillStyle = '#6bab4c'; g.fill(); g.strokeStyle = '#dcd3c0'; g.lineWidth = 1.3 * k; g.beginPath(); g.ellipse(X(x), Y(y), 8 * k, 5.6 * k, a, 0, 7); g.stroke();
-    path(g, rect(x, y, a, 11, 5.6), 1); g.fillStyle = '#e8dfcd'; g.fill(); path(g, rect(x, y, a, 9, 3.8), 1); g.fillStyle = '#39b4cf'; g.fill(); path(g, rect(x, y - .4, a, 9, .5), 1); g.fillStyle = 'rgba(255,255,255,.4)'; g.fill(); });
-  [[372, 648, .5, '#3f7fb0'], [380, 660, .5, '#4c8f5a'], [398, 726, .55, '#4c8f5a'], [418, 700, -1, '#b5683f'], [512, 652, .55, '#3f7fb0'], [600, 372, -.6, '#4c8f5a'], [330, 700, -.9, '#4c8f5a']].forEach(([x, y, a, c]) => { path(g, rect(x, y, a, 13, 7.5), 1); g.fillStyle = c; g.fill(); path(g, rect(x, y, a, 11, 5.6), 1); g.strokeStyle = '#fff'; g.lineWidth = .35 * k; g.stroke(); });
+  cl.forEach((ks, i) => { const [x, y] = cen(ks), a = (i % 2 ? -.6 : .55); path(g, rect(x, y, a, 26, 20), 1); g.fillStyle = '#7fb85c'; g.fill(); });
+  // Nền cỏ và lối dạo nối các tiện ích nội khu cùng một dự án
+  const NK = E.nk; NK.forEach(q => { path(g, rect(q[1], q[2], q[5] * Math.PI / 180, q[3] + 6, q[4] + 6), 1); g.strokeStyle = g.fillStyle = '#7fb85c'; g.lineWidth = 3 * k; g.stroke(); g.fill(); });
+  g.strokeStyle = '#ece3d0'; g.lineWidth = 1.5 * k; NK.forEach((q, i) => NK.map((z, j) => [Math.hypot(z[1] - q[1], z[2] - q[2]), j]).filter(z => z[1] !== i && NK[z[1]][7] === q[7] && z[0] < 34).sort((a, b) => a[0] - b[0]).slice(0, 2).forEach(([d, j]) => { const z = NK[j], m = i % 2 ? .16 : -.16; g.beginPath(); g.moveTo(X(q[1]), Y(q[2])); g.quadraticCurveTo(X((q[1] + z[1]) / 2 + (z[2] - q[2]) * m), Y((q[2] + z[2]) / 2 - (z[1] - q[1]) * m), X(z[1]), Y(z[2])); g.stroke(); }));
   // Đường: vỉa hè, nhựa, dải phân cách, vạch kẻ
   const line = (P, w, c, dash) => { path(g, P); g.strokeStyle = c; g.lineWidth = w * k; g.setLineDash(dash ? dash.map(v => v * k) : []); g.lineCap = dash ? 'butt' : 'round'; g.stroke(); g.setLineDash([]); };
   roads.forEach(([w, p]) => line(p, w + 3.6, '#d3ccbc')); line(hw, 21, '#9aa07f'); roads.forEach(([w, p]) => line(p, w, '#62676b'));
@@ -124,7 +126,7 @@ export function world(S, R, D, low) {
   const site = spline(SITE, true, 5); g.globalCompositeOperation = 'destination-in'; path(g, site, 1); g.fillStyle = '#000'; g.fill(); path(g, site, 1); g.globalCompositeOperation = 'source-atop'; g.strokeStyle = '#eef2ea'; g.lineWidth = 3 * k; g.stroke(); g.globalCompositeOperation = 'source-over';
   // Đèn đường ban đêm
   const nw = 1024, nk = nw / RW, [nc, n] = mkc(nw, Math.round(RH * nk)), np = (P, w, c, b) => { n.beginPath(); P.forEach((p, i) => n[i ? 'lineTo' : 'moveTo']((p[0] - RX) * nk, (p[1] - RY) * nk)); n.strokeStyle = c; n.lineWidth = w * nk; n.shadowColor = '#ff9a3c'; n.shadowBlur = b * nk; n.stroke(); }; n.fillStyle = '#000'; n.fillRect(0, 0, nw, nc.height); n.lineCap = 'round'; roads.forEach(([w, p]) => np(p, w * .7, w > 6 ? '#b8732c' : '#6e4218', 14)); np(hw, 12, '#b0702f', 18);
-  cl.forEach(ks => { const [x, y] = cen(ks); n.fillStyle = '#2f9fb8'; n.shadowColor = '#2f9fb8'; n.beginPath(); n.arc((x - RX) * nk, (y - RY) * nk, 3.2 * nk, 0, 7); n.fill(); });
+  NK.forEach(q => { const w = /pool|pond|yoga|splash|jap/.test(q[0]); n.fillStyle = n.shadowColor = w ? '#1f8fa8' : '#7a5a2a'; n.shadowBlur = 5 * nk; n.beginPath(); n.arc((q[1] - RX) * nk, (q[2] - RY) * nk, Math.min(q[3], q[4]) * .5 * nk, 0, 7); n.fill(); });
   const gm = mat(low, { map: tex(gc), roughness: .95, transparent: true, emissive: 0xffffff, emissiveMap: tex(nc), emissiveIntensity: 0 }); night.push([gm, 'emissiveIntensity', 0, .62]);
   const gp = new Mesh(new PlaneGeometry(RW, RH), gm); gp.rotation.x = -Math.PI / 2; gp.position.set(RX + RW / 2 - OX, 0, RY + RH / 2 - OY); gp.receiveShadow = true; S.add(gp);
   // Thành sa bàn và nền xanh đậm quanh khu
@@ -147,7 +149,7 @@ export function world(S, R, D, low) {
   const [oc, o] = mkc(RW, RH); o.fillStyle = '#fff'; o.strokeStyle = '#fff'; const op = (P, cl2) => { o.beginPath(); P.forEach((p, i) => o[i ? 'lineTo' : 'moveTo'](p[0] - RX, p[1] - RY)); if (cl2) o.closePath(); };
   o.fillRect(0, 0, RW, RH); o.globalCompositeOperation = 'destination-out'; op(site, 1); o.fill(); o.globalCompositeOperation = 'source-over'; o.lineWidth = 8; o.stroke();
   water.forEach(([, p]) => { op(p, 1); o.fill(); o.lineWidth = 3; o.stroke(); }); roads.forEach(([w, p]) => { op(p); o.lineWidth = w + 2.2; o.stroke(); }); op(hw); o.lineWidth = 21; o.stroke();
-  D.t.forEach(t => t.b.forEach(b => { op(rect((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.atan2(b[3] - b[1], b[2] - b[0]), Math.hypot(b[2] - b[0], b[3] - b[1]) + 14, TH + 8), 1); o.fill(); })); E.bl.forEach(b => { op(b[3], 1); o.fill(); o.lineWidth = 4; o.stroke(); }); E.house.forEach(h => { op(rect(h[0], h[1], h[4] * Math.PI / 180, h[2] + 1.6, h[3] + 1.6), 1); o.fill(); }); cl.forEach(ks => { const [x, y] = cen(ks); o.beginPath(); o.arc(x - RX, y - RY, 7, 0, 7); o.fill(); });
+  D.t.forEach(t => t.b.forEach(b => { op(rect((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.atan2(b[3] - b[1], b[2] - b[0]), Math.hypot(b[2] - b[0], b[3] - b[1]) + 14, TH + 8), 1); o.fill(); })); E.bl.forEach(b => { op(b[3], 1); o.fill(); o.lineWidth = 4; o.stroke(); }); E.house.forEach(h => { op(rect(h[0], h[1], h[4] * Math.PI / 180, h[2] + 1.6, h[3] + 1.6), 1); o.fill(); }); NK.forEach(q => { op(rect(q[1], q[2], q[5] * Math.PI / 180, q[3] + 4.5, q[4] + 4.5), 1); o.fill(); });
   op(rect(598, 760, .55, 48, 27), 1); o.fill();
   const od = o.getImageData(0, 0, RW, RH).data, free = (x, y) => { if (!inP(SITE, x, y)) return false; const a = Math.round(x - RX), b = Math.round(y - RY); return a < 0 || b < 0 || a >= RW || b >= RH || od[(b * RW + a) * 4 + 3] < 60; };
 
@@ -162,7 +164,7 @@ export function world(S, R, D, low) {
   roads.forEach(([w, p]) => [-1, 1].forEach(s => along(p, s * (w / 2 + 2.7), 5.4 * q, (x, y) => add(x + rnd() - .5, y + rnd() - .5, .95 + rnd() * .55)))); along(hw, 13, 6 * q, (x, y) => add(x, y, 1.1 + rnd() * .5)); along(hw, -13, 6 * q, (x, y) => add(x, y, 1.1 + rnd() * .5));
   water.forEach(([n2, p]) => { const c = [...p, p[0]]; [-1, 1].forEach(s => along(c, s * (n2 === 'canal' ? 5 : n2 === 'lagoon' ? 9 : 6), 8.5 * q, (x, y) => { if (free(x, y)) (n2 === 'river' ? tp : pp).push([x, y, .95 + rnd() * .5]); })); });
   const scat = (P, den) => { const xs = P.map(v => v[0]), ys = P.map(v => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), n3 = (x1 - x0) * (y1 - y0) * den / q; for (let i = 0; i < n3; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (inP(P, x, y)) add(x, y, .8 + rnd() * .7); } };
-  E.lots.forEach(p => scat(p, .034)); scat(E.uni, .03); E.house.forEach(h => { if (rnd() < .7 / q) add(h[0] + (rnd() - .5) * 7, h[1] + (rnd() - .5) * 7, .5 + rnd() * .35); });
+  E.lots.forEach(p => scat(p, .017)); scat(E.uni, .03); E.house.forEach(h => { if (rnd() < .7 / q) add(h[0] + (rnd() - .5) * 7, h[1] + (rnd() - .5) * 7, .5 + rnd() * .35); });
   const vil = [];
   // Khu đất trống giữa khu: để cỏ và vài bụi cây, không vẽ thành công viên
   const bare = [[330, 470], [400, 395], [505, 330], [560, 420], [545, 520], [480, 570], [400, 560]];
@@ -171,6 +173,7 @@ scat(bare, .006);
   const o3 = new Object3D(), cT = new Color(), inst = (ge, m, L, fn) => { const I = new InstancedMesh(ge, m, L.length); L.forEach((v, i) => { fn(v, i, I); o3.updateMatrix(); I.setMatrixAt(i, o3.matrix); }); I.castShadow = true; I.receiveShadow = !low; S.add(I); return I; };
   const vm = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), vt = new MeshLambertMaterial({ vertexColors: true });
   const put = (v, i, I) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, rnd() * 6.28, 0); o3.scale.setScalar(v[2] * 1.25); rnd() < .035 && !v[3] ? I.setColorAt(i, cT.set(['#ff9fb4', '#ffb463', '#ff8f7a'][rnd() * 3 | 0]).multiplyScalar(1.5)) : I.setColorAt(i, cT.setHSL(.22 + rnd() * .1, .3 + rnd() * .3, .74 + rnd() * .24)); };
+  const nk0 = noikhu(NK, Geo, OX, OY, low); nk0.meshes.forEach(m => S.add(m)); night.push(...nk0.night); nk0.palms.forEach(([x, z, s]) => { if (!low || rnd() < .6) pp.push([x + OX, z + OY, s]); });
   inst(tree, vt, tp, put); inst(palm, vm, pp, put);
 
   /* 5. Nhà thấp tầng: tường kem, mái dốc */
@@ -208,6 +211,7 @@ scat(bare, .006);
   { const p = water.find(w => w[0] === 'sanho')[1], a = p.reduce((m, v) => v[0] < m[0] ? v : m), rm = mat(low, { color: 0xd3261f, roughness: .5, emissive: 0x9a1410, emissiveIntensity: 0 }); night.push([rm, 'emissiveIntensity', 0, 1]); for (let i = 0; i < 6; i++) { const e = new Mesh(new CylinderGeometry(.5, .9, 9 + (i * 7 % 5), 7), rm); e.position.set(a[0] - 5 + Math.cos(i) * 1.6 - OX, 5, a[1] - 3 + Math.sin(i) * 1.6 - OY); e.rotation.set(Math.sin(i * 2) * .18, 0, Math.cos(i * 2) * .18); e.castShadow = true; S.add(e); } }
   // Đèn đường, đèn bờ hồ: chỉ hiện lúc hoàng hôn
   const lp = [], lamp = (x, y, h) => inP(SITE, x, y) && lp.push(x - OX, h, y - OY); roads.forEach(([w, p]) => along(p, w / 2 + 1.4, low ? 13 : 8.5, (x, y) => lamp(x, y, 3.2))); [-10, 10].forEach(o2 => along(hw, o2, 13, (x, y) => lamp(x, y, 4))); water.forEach(([n2, p]) => { if (n2 !== 'river') [-7, 7].forEach(o2 => along([...p, p[0]], o2, n2 === 'lagoon' ? 7 : 10, (x, y) => { if (!inP(p, x, y)) lamp(x, y, 1.6); })); });
+  nk0.lamps.forEach(([x, z, h]) => lp.push(x, h, z));
   const [ac, ax] = mkc(64, 64), ag = ax.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 'rgba(255,244,214,1)'], [.14, 'rgba(255,214,140,.9)'], [.4, 'rgba(255,160,60,.28)'], [1, 'rgba(255,140,40,0)']].forEach(v => ag.addColorStop(...v)); ax.fillStyle = ag; ax.fillRect(0, 0, 64, 64);
   const lg = new BufferGeometry(); lg.setAttribute('position', new Float32BufferAttribute(lp, 3)); const lm = new PointsMaterial({ map: tex(ac), size: low ? 40 : 30, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false }); const lpt = new Points(lg, lm); lpt.renderOrder = 6; lpt.frustumCulled = false; S.add(lpt); night.push([lm, 'opacity', 0, .85]);
 
