@@ -41,8 +41,8 @@ const box = (F, R, x, z, a, L, W, y0, y1, c, rc) => { const p = rect(x, z, a, L,
 export const balcony = () => { const g = new Geo(), w = [1, 1, 1], d = [.8, .8, .8]; g.quad([-.5, 0, 1], [.5, 0, 1], [.5, .42, 1], [-.5, .42, 1], [0, 0, 1], new Array(8).fill(0), w); g.quad([-.5, .42, 1], [.5, .42, 1], [.5, .42, 0], [-.5, .42, 0], [0, 1, 0], new Array(8).fill(0), d); g.quad([-.5, 0, 0], [-.5, 0, 1], [-.5, .42, 1], [-.5, .42, 0], [-1, 0, 0], new Array(8).fill(0), d); g.quad([.5, 0, 1], [.5, 0, 0], [.5, .42, 0], [.5, .42, 1], [1, 0, 0], new Array(8).fill(0), d); return g.build(); };
 
 /* Mặt đứng: 8 tầng x 4 khoang, có ban công, lan can, sàn tầng; kèm hai bản đèn đêm */
-export function facade([wall, pier, glass, rail], full) {
-  const S = 512, F = 64, M = 128, K = 2, mk = () => { const a = mkc(S * K, S * K); a[1].scale(K, K); return a; }, [c, x] = mk(), [r, y] = mk(), [l, q] = mk(), [d, z] = mk();
+export function facade([wall, pier, glass, rail], full, low) {
+  const S = 512, F = 64, M = 128, mk = K => { const a = mkc(S * K, S * K); a[1].scale(K, K); return a; }, K2 = low ? 1 : 2, [c, x] = mk(2), [r, y] = mk(K2), [l, q] = mk(K2), [d, z] = mk(K2); // điện thoại: bản đèn đêm nhỏ hơn cho nhẹ bộ nhớ
   x.fillStyle = wall; x.fillRect(0, 0, S, S); y.fillStyle = '#00e800'; y.fillRect(0, 0, S, S); q.fillStyle = '#2b1905'; q.fillRect(0, 0, S, S); z.fillStyle = '#05070d'; z.fillRect(0, 0, S, S);
   const win = (X, Y, w, h) => { const g = x.createLinearGradient(X, Y, X + w, Y + h); g.addColorStop(0, glass); g.addColorStop(.45, '#86a3b5'); g.addColorStop(.52, glass); g.addColorStop(1, '#222d35'); x.fillStyle = g; x.fillRect(X, Y, w, h); x.fillStyle = 'rgba(255,255,255,.65)'; x.fillRect(X + w / 2 - .7, Y, 1.4, h); y.fillStyle = '#002400'; y.fillRect(X, Y, w, h);
     const k = rnd(); q.fillStyle = k < .78 ? ['#ffd98c', '#ffc25a', '#ffeec4', '#ffcf78'][k * 40 % 4 | 0] : '#2a1a08'; q.fillRect(X, Y, w, h); if (rnd() < .4) { z.fillStyle = ['#d9a65c', '#ffd592', '#a87a3c', '#c7d3dc'][rnd() * 4 | 0]; z.fillRect(X, Y, w, h); } };
@@ -87,7 +87,7 @@ const spline = (P, closed = true, k = 6) => { const o = [], n = P.length; for (l
 
 const HEAVY = ['roughness', 'metalness', 'roughnessMap', 'normalMap', 'envMapIntensity'];
 export const mat = (low, p) => { if (!low) return new MeshStandardMaterial(p); const q = { ...p }; HEAVY.forEach(k => delete q[k]); return new MeshLambertMaterial(q); };
-export function world(S, R, D, low) {
+export async function world(S, R, D, low, nap) {
   const E = D.env, water = E.water.map(([k, p]) => [k, spline(p)]), roads = E.roads.map(([w, p]) => [w, spline(p, false)]).sort((a, b) => a[0] - b[0]), hw = spline(E.hw, false);
   const night = []; // [đối tượng, thuộc tính, ngày, đêm]
   /* 1. Mặt đất */
@@ -135,9 +135,11 @@ export function world(S, R, D, low) {
     x.save(); x.translate(512, 512); x.scale(1024 / 6000, 1024 / 6000); x.beginPath(); site.forEach((v, i) => x[i ? 'lineTo' : 'moveTo'](v[0] - OX, v[1] - OY)); x.closePath(); x.fillStyle = x.shadowColor = a; x.shadowBlur = 46; for (let i = 0; i < 3; i++) x.fill(); x.restore(); return tex(c); };
   const sp = new PlaneGeometry(6000, 6000), sea1 = new Mesh(sp, new MeshBasicMaterial({ map: sea('#5fb6d6', '#2a7fae', '#14527f', '#0d3a62'), fog: false, toneMapped: false })), sea2 = new Mesh(sp, new MeshBasicMaterial({ map: sea('#3a5f9a', '#1b356a', '#0e1f47', '#0a1633'), fog: false, toneMapped: false, transparent: true, opacity: 0 })); [sea1, sea2].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.position.y = -20 + i * .6; S.add(m); }); sea2.renderOrder = -1; night.push([sea2.material, 'opacity', 0, 1]);
 
+  await nap();
   /* 2. Nước */
-  const [wc, wx] = mkc(256, 256), im = wx.createImageData(256, 256), hgt = (x, y) => { let s = 0; for (const [a, b, c, p] of [[2, 3, 1, 0], [5, -2, .7, 1], [-3, 7, .5, 2], [9, 5, .35, 3], [-11, 8, .25, 4], [6, -14, .2, 5]]) s += c * Math.sin((a * x + b * y) / 256 * Math.PI * 2 + p); return s; };
-  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const dx = hgt(x - 1, y) - hgt(x + 1, y), dy = hgt(x, y - 1) - hgt(x, y + 1), i = (y * 256 + x) * 4; im.data[i] = 128 + dx * 150; im.data[i + 1] = 128 + dy * 150; im.data[i + 2] = 235; im.data[i + 3] = 255; } wx.putImageData(im, 0, 0);
+  const [wc, wx] = mkc(256, 256), im = wx.createImageData(256, 256), hgt = (x, y) => { let s = 0; for (const [a, b, c, p] of [[2, 3, 1, 0], [5, -2, .7, 1], [-3, 7, .5, 2], [9, 5, .35, 3], [-11, 8, .25, 4], [6, -14, .2, 5]]) s += c * Math.sin((a * x + b * y) / 256 * Math.PI * 2 + p); return s; }, song = new Float64Array(65536), lay = (x, y) => song[(y & 255) * 256 + (x & 255)];
+  for (let i = 0; i < 65536; i++) song[i] = hgt(i & 255, i >> 8);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const dx = lay(x - 1, y) - lay(x + 1, y), dy = lay(x, y - 1) - lay(x, y + 1), i = (y * 256 + x) * 4; im.data[i] = 128 + dx * 150; im.data[i + 1] = 128 + dy * 150; im.data[i + 2] = 235; im.data[i + 3] = 255; } wx.putImageData(im, 0, 0);
   const nt = tex(wc, 1, false); nt.repeat.set(1 / 75, 1 / 75);
   const [bc, bx] = mkc(1024, Math.round(1024 * RH / RW)), bk = 1024 / RW, WC = { lake: ['#1c86a6', '#33b2bf', '#a3ebe0'], canal: ['#1f8fa8', '#3cb8bf', '#a3ebe0'], sanho: ['#1f8f97', '#3fb9b0', '#a8ead8'], river: ['#24867f', '#43a591', '#8fcfae'], lagoon: ['#0f9fbf', '#2cc9d4', '#aef3ea'] };
   water.forEach(([n2, p]) => { const pp2 = () => { bx.beginPath(); p.forEach((v, i) => bx[i ? 'lineTo' : 'moveTo']((v[0] - RX) * bk, (v[1] - RY) * bk)); bx.closePath(); }; bx.save(); bx.lineJoin = 'round'; pp2(); bx.fillStyle = WC[n2][0]; bx.lineWidth = 4; bx.strokeStyle = WC[n2][2]; bx.stroke(); bx.fill(); bx.clip(); const m = n2 === 'lagoon' ? 34 : 18; for (let i = 0; i < 9; i++) { bx.globalAlpha = .16; bx.strokeStyle = WC[n2][i < 5 ? 1 : 2]; bx.lineWidth = m * (1 - i / 9.5) * 2 * bk; pp2(); bx.stroke(); } bx.restore(); });
@@ -145,6 +147,7 @@ export function world(S, R, D, low) {
   const wm = (c) => { const m = mat(low, { color: c, map: bt, roughness: .1, metalness: .1, normalMap: nt, envMapIntensity: 1 }); if (!low) m.normalScale.set(.13, .13); return m; }, wo = wm(0xffffff), wa = { lake: wo, canal: wo, sanho: wo, river: wo, lagoon: wo }; wo.emissive = new Color(0xb06a8c); night.push(...(low ? [] : [[wo, 'envMapIntensity', .9, 2.4]]), [wo, 'emissiveIntensity', 0, .05]);
   water.forEach(([n2, p]) => { const s = new Shape(); p.forEach((q, i) => s[i ? 'lineTo' : 'moveTo'](q[0] - OX, -(q[1] - OY))); const m = new Mesh(new ShapeGeometry(s), wa[n2]); m.rotation.x = -Math.PI / 2; m.position.y = .22; m.receiveShadow = true; S.add(m); });
 
+  await nap();
   /* 3. Lưới chiếm chỗ, để cây và xe không mọc xuyên nhà */
   const [oc, o] = mkc(RW, RH); o.fillStyle = '#fff'; o.strokeStyle = '#fff'; const op = (P, cl2) => { o.beginPath(); P.forEach((p, i) => o[i ? 'lineTo' : 'moveTo'](p[0] - RX, p[1] - RY)); if (cl2) o.closePath(); };
   o.fillRect(0, 0, RW, RH); o.globalCompositeOperation = 'destination-out'; op(site, 1); o.fill(); o.globalCompositeOperation = 'source-over'; o.lineWidth = 8; o.stroke();
@@ -153,6 +156,7 @@ export function world(S, R, D, low) {
   op(rect(598, 760, .55, 48, 27), 1); o.fill();
   const od = o.getImageData(0, 0, RW, RH).data, free = (x, y) => { if (!inP(SITE, x, y)) return false; const a = Math.round(x - RX), b = Math.round(y - RY); return a < 0 || b < 0 || a >= RW || b >= RH || od[(b * RW + a) * 4 + 3] < 60; };
 
+  await nap();
   /* 4. Cây */
   const tint = (ge, c, c2) => { const p = ge.attributes.position, a = new Color(c), b = new Color(c2 || c), out = []; ge.computeBoundingBox(); const y0 = ge.boundingBox.min.y, y1 = ge.boundingBox.max.y; for (let i = 0; i < p.count; i++) { const q = a.clone().lerp(b, (p.getY(i) - y0) / (y1 - y0 || 1)); out.push(q.r, q.g, q.b); } ge.setAttribute('color', new Float32BufferAttribute(out, 3)); return ge.index ? ge.toNonIndexed() : ge; };
   const dt = low ? 0 : 1, blob = (r, x, y, z) => { const q = new IcosahedronGeometry(r, dt); const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const h = Math.sin(p.getX(i) * 9 + p.getZ(i) * 7) * .09 + 1; p.setXYZ(i, p.getX(i) * h + x, p.getY(i) * .85 * h + y, p.getZ(i) * h + z); } return tint(q, '#234d22', '#7fb043'); };
@@ -176,6 +180,7 @@ scat(bare, .006);
   const nk0 = noikhu(NK, Geo, OX, OY, low); nk0.meshes.forEach(m => S.add(m)); night.push(...nk0.night); nk0.palms.forEach(([x, z, s]) => { if (!low || rnd() < .6) pp.push([x + OX, z + OY, s]); });
   inst(tree, vt, tp, put); inst(palm, vm, pp, put);
 
+  await nap();
   /* 5. Nhà thấp tầng: tường kem, mái dốc */
   const hg = new Geo(), hb = rect(0, 0, 0, 1, 1), wl = col('#f1e9dc'); hg.ring(hb, 0, .62, wl); const ev = rect(0, 0, 0, 1.12, 1.16), rf = col('#ffffff');
   [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(([a, b]) => { const A = ev[a], B = ev[b], rg = [[-.22, 0], [.22, 0], [.22, 0], [-.22, 0]], C = rg[b], Dd = rg[a], dx = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dx, dz), n2 = [-dz / l * .6, .8, dx / l * .6]; hg.quad([A[0], .6, A[1]], [B[0], .6, B[1]], [C[0], 1, C[1]], [Dd[0], 1, Dd[1]], n2, [0, 0, 0, 0, 0, 0, 0, 0], [.999, .999, .999]); });
@@ -184,6 +189,7 @@ scat(bare, .006);
   const wg = new Geo(); wg.ring(hb, 0, .62, wl); const rg2 = houseG.clone(); rg2.setIndex([...houseG.index.array].slice(24)); const hm = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }); const hp = (v, i, I) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, -v[4] * Math.PI / 180, 0); o3.scale.set(v[2], 5.4 * (v[5] || 1), v[3]); I.setColorAt(i, cT.set(I.userData.r ? v[5] ? ['#b0674c', '#a35a44', '#8b949c', '#c0b7a8'][rnd() * 4 | 0] : tones[(v[0] / 90 + v[1] / 120 | 0) % 5] : '#ffffff').multiplyScalar(.92 + rnd() * .14)); };
   { const HS = [...E.house, ...vil], A = new InstancedMesh(wg.build(), hm, HS.length), B = new InstancedMesh(rg2, hm, HS.length); B.userData.r = 1; for (const I of [A, B]) { HS.forEach((v, i) => { hp(v, i, I); o3.updateMatrix(); I.setMatrixAt(i, o3.matrix); }); I.castShadow = true; I.receiveShadow = !low; S.add(I); } }
 
+  await nap();
   /* 6. Công trình riêng */
   const gen = facade(['#f3efe6', '#cfc8ba', '#4f6473', '#f3efe6']), F = new Geo(), V = new Geo(), GL = new Geo(), w3 = [1, 1, 1], L2 = P => P.map(p => [p[0] - OX, p[1] - OY]), ins = (P, d) => { const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]); return P.map(p => { const l = Math.hypot(p[0] - c[0], p[1] - c[1]); return [c[0] + (p[0] - c[0]) * (1 - d / l), c[1] + (p[1] - c[1]) * (1 - d / l)]; }); };
   let vault = [];
@@ -199,6 +205,7 @@ scat(bare, .006);
   const vg = mat(low, { color: 0x66cfd0, roughness: .12, metalness: .3, side: DoubleSide });
   vault.forEach(v => { let e; if (v[0] === 'cone') { e = new Mesh(new ConeGeometry(v[4], v[5], 4), new MeshLambertMaterial({ color: v[6] })); e.position.set(v[1], v[2], v[3]); e.rotation.y = .5 + Math.PI / 4; } else { e = new Mesh(new CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI), vg); e.scale.set(v[5] * .35, v[4], v[5] / 2); e.rotation.set(0, v[6], Math.PI / 2, 'YXZ'); e.position.set(v[1], v[2], v[3]); } e.castShadow = true; S.add(e); });
 
+  await nap();
   /* 7. Xe trên đường */
   const cars = []; [...roads.filter(r => r[0] >= 5), [16, hw], [16, hw]].forEach(([w, p]) => [-1, 1].forEach(s => along(p, s * w * .27, 13, (x, y, a) => { if (rnd() < .55 && inP(SITE, x, y)) cars.push([x, y, a]); })));
   const cg = mergeGeometries([new CylinderGeometry(.71, .71, .5, 4, 1).rotateY(Math.PI / 4).scale(1.6, 1, .75).translate(0, .45, 0), new CylinderGeometry(.5, .66, .42, 4, 1).rotateY(Math.PI / 4).scale(1, 1, .75).translate(-.1, .9, 0)]);
@@ -215,6 +222,7 @@ scat(bare, .006);
   const [ac, ax] = mkc(64, 64), ag = ax.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 'rgba(255,244,214,1)'], [.14, 'rgba(255,214,140,.9)'], [.4, 'rgba(255,160,60,.28)'], [1, 'rgba(255,140,40,0)']].forEach(v => ag.addColorStop(...v)); ax.fillStyle = ag; ax.fillRect(0, 0, 64, 64);
   const lg = new BufferGeometry(); lg.setAttribute('position', new Float32BufferAttribute(lp, 3)); const lm = new PointsMaterial({ map: tex(ac), size: low ? 40 : 30, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false }); const lpt = new Points(lg, lm); lpt.renderOrder = 6; lpt.frustumCulled = false; S.add(lpt); night.push([lm, 'opacity', 0, .85]);
 
+  await nap();
   /* 8. Trời: bản ngày và bản chạng vạng */
   // Mây khối ban ngày; vệt mây hồng lúc hoàng hôn (theo ảnh hồ Ngọc Trai)
   const sky = (st, day) => { const [c, x] = mkc(2048, 1024), q2 = x.createLinearGradient(0, 0, 0, 1024); st.forEach(([a, b]) => q2.addColorStop(a, b)); x.fillStyle = q2; x.fillRect(0, 0, 2048, 1024);

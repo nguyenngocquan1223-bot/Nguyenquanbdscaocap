@@ -241,3 +241,7 @@ body .lightbox img.can-zoom { cursor: zoom-in }
 body .lb-hint[hidden] { display: none }
 body .lb-hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); padding: .55rem .95rem; border-radius: 999px;
   background: #F2F7F4; color: #12382C; font: 600 .88rem/1.2 var(--f-body, system-ui, sans-serif); white-space: nowrap; pointer-events: none }
+/* Điện thoại: thanh đầu trang nền đặc, bỏ hiệu ứng mờ kính vì phải tính lại ở mỗi khung hình khi cuộn */
+@media (max-width: 860px) { body .topnav { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none } }
+/* Đang mở ảnh hoặc hộp thông tin thì trang phía sau đứng yên */
+@media (pointer: coarse) { html:has(dialog[open]), html:has(.lightbox:not([hidden])) { overflow: hidden } }
