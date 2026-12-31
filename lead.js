@@ -165,3 +165,41 @@
     back = a; box.querySelector(".zl-copy").textContent = "Sao chép số"; box.hidden = false;
   });
 })();
+
+/* Khung ảnh phóng to: chạm vào ảnh để xem lớn đúng điểm vừa chạm, kéo để xem các phần khác, chạm lần nữa để thu lại. */
+(function () {
+  var lb = document.getElementById("lightbox"), img = document.getElementById("lb-img");
+  if (!lb || !img) return;
+  var hint = document.createElement("div");
+  hint.className = "lb-hint";
+  hint.setAttribute("aria-hidden", "true");
+  lb.appendChild(hint);
+
+  // Rộng tối đa 3,2 lần màn hình; ảnh quá nhỏ vẫn phóng ít nhất 1,8 lần trên điện thoại.
+  function big() {
+    var w = innerWidth, t = Math.min(img.naturalWidth, w * 3.2);
+    return w <= 860 ? Math.max(t, w * 1.8) : t;
+  }
+  function reset() {
+    lb.classList.remove("zoom");
+    img.style.width = "";
+    var can = img.naturalWidth > 0 && big() > img.getBoundingClientRect().width * 1.25;
+    img.classList.toggle("can-zoom", can);
+    hint.hidden = !can;
+    hint.textContent = "Chạm vào ảnh để xem lớn";
+  }
+  img.addEventListener("load", reset);
+  img.addEventListener("click", function (e) {
+    if (lb.classList.contains("zoom")) { reset(); return; }
+    if (!img.classList.contains("can-zoom")) return;
+    var r = img.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    lb.classList.add("zoom");
+    img.style.width = big() + "px";
+    lb.scrollLeft = fx * img.offsetWidth - innerWidth / 2;
+    lb.scrollTop = fy * img.offsetHeight - innerHeight / 2;
+    hint.textContent = "Kéo để xem, chạm để thu nhỏ";
+    setTimeout(function () { if (lb.classList.contains("zoom")) hint.hidden = true; }, 2500);
+  });
+  new MutationObserver(function () { if (lb.hidden) { lb.classList.remove("zoom"); img.style.width = ""; hint.hidden = true; } })
+    .observe(lb, { attributes: true, attributeFilter: ["hidden"] });
+})();

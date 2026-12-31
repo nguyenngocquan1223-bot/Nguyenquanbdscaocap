@@ -209,3 +209,35 @@ body .pcard .sold { position: absolute; top: .75rem; left: .75rem; padding: .3re
   .bgt td { display: grid; grid-template-columns: 5.6rem 1fr; gap: .6rem; padding: .15rem 0 }
   .bgt td::before { content: attr(data-l); color: var(--muted); font-size: .82rem }
 }
+
+/* Điện thoại: ba nút liên hệ nằm ngang sát đáy, không đè lên cột số tiền bên phải */
+@media (max-width: 860px) {
+  body .qc { --qc-size: 48px; align-items: center; gap: 10px }
+  body .qc-dock { grid-auto-flow: column; gap: 8px }
+  body .qc-cta { padding: 0 1rem; font-size: .95rem }
+  body .qc-menu { right: 0; bottom: calc(100% + 12px) }
+}
+@media (max-width: 380px) {
+  body .qc { --qc-size: 46px }
+  body .qc-cta { padding: 0 .85rem; font-size: .86rem; line-height: 1.15; white-space: normal; text-align: center }
+}
+/* Điện thoại: tên dự án dài xuống dòng trong khối logo, số điện thoại luôn cùng hàng */
+@media (max-width: 700px) {
+  body .navin .brand { max-width: calc(100% - 9.9rem); min-width: 0 }
+  body .navin .brand small { white-space: normal; line-height: 1.2 }
+  body details > summary { padding-block: .55rem }
+}
+@media (max-width: 380px) {
+  body .navin .brand { max-width: calc(100% - 7.8rem); font-size: .82rem; gap: .4rem }
+  body .navin .brand .brand-mark { width: 1.8rem; height: 1.8rem }
+  body .navin .brand small { font-size: .52rem; letter-spacing: .06em }
+  body .navin .navcall { font-size: .82rem; padding: .5rem .6rem }
+}
+/* Ảnh phóng to: chạm lần nữa để xem lớn rồi kéo (điều khiển trong lead.js) */
+body .lightbox { margin: 0 }
+body .lightbox.zoom { display: block; place-items: start; padding: 0; overscroll-behavior: contain }
+body .lightbox.zoom img { margin: 0; max-width: none; max-height: none; border-radius: 0; cursor: zoom-out }
+body .lightbox img.can-zoom { cursor: zoom-in }
+body .lb-hint[hidden] { display: none }
+body .lb-hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); padding: .55rem .95rem; border-radius: 999px;
+  background: #F2F7F4; color: #12382C; font: 600 .88rem/1.2 var(--f-body, system-ui, sans-serif); white-space: nowrap; pointer-events: none }
