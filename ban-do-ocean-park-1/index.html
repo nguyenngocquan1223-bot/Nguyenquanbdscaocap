@@ -385,12 +385,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
 .gtag { display: block; width: auto; min-width: 0; margin: 0; position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: auto; border: 0; cursor: pointer; height: 21px; padding: 0 7px; border-radius: 11px; background: rgba(255,255,255,.95); color: #15211c; font: 700 12px/21px var(--f-body); text-align: center; white-space: nowrap; box-shadow: 0 1px 4px rgba(10, 30, 25, .28) }
 /* Nhãn gộp theo dự án khi nhìn toàn khu */
-.gz { position: absolute; left: 0; top: 0; width: auto; min-width: 0; margin: 0; visibility: hidden; pointer-events: auto; border: 0; cursor: pointer; padding: 5px 10px 6px; border-radius: 9px; background: rgba(13,42,36,.9); color: #fff; text-align: left; white-space: nowrap; box-shadow: 0 3px 10px rgba(8,24,20,.3) }
-.gz i { display: block; font: 500 11px/1.25 var(--f-body); color: #d9e6df } .gz b { display: block; font: 800 13.5px/1.2 var(--f-body); color: #ffd98a } .gz small { display: block; font: 600 10.5px/1.3 var(--f-body) }
-.gz:hover { background: #0b2e27; z-index: 4 } .gz.lit { background: #ffc94d; color: #2b1c00; z-index: 2 } .gz.lit i { color: #5a4000 } .gz.lit b { color: #2b1c00 }
-.stage canvas { filter: saturate(1.05) contrast(1.05) }
-.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 62%, rgba(10,24,30,.2)) }
-.mctl button:disabled { opacity: .75; cursor: default }
+.gz { position: absolute; left: 0; top: 0; width: auto; min-width: 0; margin: 0; visibility: hidden; pointer-events: auto; border: 0; cursor: pointer; padding: 5px 11px 6px; border-radius: 10px; background: rgba(255,255,255,.97); color: #12305a; text-align: left; white-space: nowrap; box-shadow: 0 3px 10px rgba(8,24,20,.3) }
+.gz i { display: block; font: 600 11.5px/1.3 var(--f-body); color: #47597a } .gz u { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0 } .gz b { display: block; font: 800 15px/1.2 var(--f-body); color: #12305a } .gz small { display: block; font: 600 10.5px/1.3 var(--f-body) }
+.gz:hover { background: #e9f0fa; z-index: 4 } .gz.lit { background: #ffc94d; color: #2b1c00; z-index: 2 } .gz.lit i { color: #5a4000 } .gz.lit b { color: #2b1c00 }
+.stage canvas { filter: saturate(1.08) contrast(1.06) }
+.mctl button:disabled { opacity: 1; cursor: default }
 .daynight { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px } .daynight figure { margin: 0 } .daynight img { width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 10px; display: block } .daynight figcaption { font-size: 14px; margin-top: 6px }
 @media (max-width: 900px) { .daynight { grid-template-columns: repeat(2, 1fr) } }
 .gtag b { font-weight: 800 } .gtag.sel { height: 32px; line-height: 32px; border-radius: 16px; font-size: 13.5px; padding-inline: 11px } .gtag i { font: 500 10.5px/1 var(--f-body); color: #4d5c55 }
@@ -400,8 +399,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .gtag.sel { background: #b3322b; color: #fff; z-index: 5 } .gtag.sel i { color: #ffe3df }
 .mk { position: absolute; left: 0; top: 0; visibility: hidden; font: 600 11.5px/18px var(--f-body); color: #1d4b5e; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff }
 .dusk .mk { color: #cfe3e8; text-shadow: 0 0 4px #0b1a1a, 0 0 4px #0b1a1a }
-.mctl { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px }
-.mctl button { width: 42px; height: 42px; border-radius: 8px; border: 1px solid rgba(20, 40, 35, .18); background: #fff; color: #15211c; font: 600 20px/1 system-ui, sans-serif; cursor: pointer }
+.mctl { position: absolute; left: 12px; top: 12px; display: flex; gap: 8px; z-index: 6 }
+.mctl .grp { display: flex; background: rgba(255,255,255,.96); border-radius: 12px; box-shadow: 0 2px 10px rgba(5,25,50,.28); overflow: hidden }
+.mctl button { width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; color: #12305a; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 700 13.5px/1 var(--f-body) }
+.mctl .grp button + button { border-left: 1px solid #dfe5ee } .mctl button:hover { background: #e9f0fa }
+.mctl svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round }
+.mctl .pill { width: auto; min-width: 44px; padding: 0 14px 0 11px; border-radius: 12px; background: rgba(255,255,255,.96); box-shadow: 0 2px 10px rgba(5,25,50,.28) }
+.mctl .pill[aria-pressed="true"] { background: #ffc94d; color: #2b1c00 }
+.am { position: absolute; left: 0; top: 0; margin: 0; padding: 0; width: auto; min-width: 0; border: 0; background: none; visibility: hidden; pointer-events: auto; cursor: pointer; display: flex; align-items: center; z-index: 3 }
+.am b { width: 24px; height: 24px; border-radius: 50% 50% 50% 3px; transform: rotate(0); background: #d6336c; color: #fff; border: 2px solid #fff; font: 800 11px/20px var(--f-body); text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.35) }
+.am i { display: none; margin-left: 4px; padding: 5px 9px; border-radius: 8px; background: #fff; color: #12305a; font: 700 12.5px/1.2 var(--f-body); white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.3) } .am:hover i, .am.open i { display: block } .am:hover, .am.open { z-index: 7 }
 .mini { position: absolute; left: 10px; right: 10px; bottom: 10px; display: none; font: 500 .95rem var(--f-body); padding: .65rem .8rem; border: 0; border-radius: 8px; background: #fff; color: #15211c; text-align: left; cursor: pointer } .mini span { float: right; color: #1D6A50; font-weight: 700 }
 .tiny { font-size: .8rem; color: var(--muted); line-height: 1.5 } .mhelp { margin-top: .5rem }
 .h3 { font-size: 1.05rem; font-weight: 700; margin: 1.1rem 0 .6rem }
@@ -432,7 +439,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 }
 .belowmap .tbl th[scope="row"], .belowmap .tbl th[scope="row"] .lk { font-size: .95rem } .belowmap .tbl th[scope="row"] a { color: var(--accent) }
 .belowmap .tbl tr:last-child th { border-bottom: 0 }
-@media (max-width: 700px) { .mctl { right: auto; left: 10px; grid-auto-flow: column } }
+
+
+@media (max-width: 700px) { .mctl { left: 8px; right: 8px; gap: 6px } .mctl button { width: 40px; height: 42px } .mctl .pill { padding: 0 9px 0 7px; font-size: 12px; gap: 4px } .mctl .pill svg { width: 17px; height: 17px } .gz b { font-size: 12.5px } }
 </style>
 </head>
 <body>
@@ -758,10 +767,10 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
           <canvas id="gl" role="img" aria-label="Bản đồ 3D các tòa căn hộ Ocean Park 1. Danh sách tòa dạng chữ nằm bên dưới."></canvas>
           <div class="labels" id="labels"><svg aria-hidden="true"><path id="lines"/></svg></div>
           <p class="smsg" id="stage-msg">Đang dựng bản đồ…</p>
-          <div class="mctl"><button type="button" id="zin" aria-label="Phóng to">+</button><button type="button" id="zout" aria-label="Thu nhỏ">−</button><button type="button" id="rot" aria-label="Xoay bản đồ">⟳</button><button type="button" id="sun" aria-label="Đổi cảnh ngày và hoàng hôn" aria-pressed="false">☀</button><button type="button" id="home" aria-label="Về góc nhìn ban đầu">⌂</button></div>
+          <div class="mctl"><div class="grp"><button type="button" id="zin" aria-label="Phóng to"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="zout" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" id="rot" aria-label="Xoay bản đồ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/></svg></button><button type="button" id="home" aria-label="Về góc nhìn ban đầu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10"/></svg></button></div><button type="button" class="pill" id="sun" aria-label="Cảnh lên đèn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg><span>Lên đèn</span></button><button type="button" class="pill" id="amb" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11ZM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z"/></svg><span>Tiện ích</span></button></div>
           <button type="button" class="mini" id="mini" hidden></button>
         </div>
-        <p class="tiny mhelp">Kéo để xoay, chụm hai ngón hoặc bấm + để phóng to. Nhìn toàn khu, giá gộp theo dự án (từ tòa thấp nhất đến cao nhất); bấm vào nhãn dự án hoặc phóng to để hiện giá từng tòa, đơn vị tỷ đồng. Nút ☀ đổi cảnh ngày và hoàng hôn. ≈ là số của cả phân khu vì tòa đó ít tin rao. Vị trí tòa đọc từ bản vẽ mặt bằng; chiều cao theo số tầng. Màu mặt tòa dựng theo ảnh và phối cảnh; cây xanh, sân vườn, xe và cảnh ngoài khu chỉ để minh họa.</p>
+        <p class="tiny mhelp">Kéo để xoay, chụm hai ngón hoặc bấm + để phóng to. Nhìn toàn khu, giá gộp theo dự án (từ tòa thấp nhất đến cao nhất); bấm vào nhãn dự án hoặc phóng to để hiện giá từng tòa, đơn vị tỷ đồng. Nút Lên đèn đổi cảnh ngày và tối. Nút Tiện ích hiện ghim, bấm vào số để xem tên; vị trí ghim theo bản đồ tiện ích của dự án, em chưa kiểm từng hạng mục đang hoạt động hay chưa. ≈ là số của cả phân khu vì tòa đó ít tin rao. Vị trí tòa đọc từ bản vẽ mặt bằng; chiều cao theo số tầng. Màu mặt tòa dựng theo ảnh và phối cảnh; cây xanh, sân vườn, thuyền và xe chỉ để minh họa.</p>
         <div id="listbox" hidden><h2 class="h3">Các tòa đang sáng, giá từ thấp đến cao</h2><ul class="tlist2" id="list"></ul></div>
       </div>
       <aside class="panel" id="panel" aria-label="Thông tin tòa"></aside>

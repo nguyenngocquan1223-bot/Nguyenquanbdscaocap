@@ -1,7 +1,7 @@
 // Bản đồ 3D Ocean Park 1. Nguồn của map.js, đóng gói bằng: npx esbuild map.src.js --bundle --minify --format=iife --outfile=map.js
-import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, DirectionalLight, Mesh, MeshStandardMaterial, MeshBasicMaterial, Raycaster, Vector2, Vector3, RingGeometry, ACESFilmicToneMapping, PCFShadowMap } from 'three';
+import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, DirectionalLight, Mesh, MeshStandardMaterial, MeshBasicMaterial, Raycaster, Vector2, Vector3, RingGeometry, PlaneGeometry, InstancedMesh, Object3D, AdditiveBlending, ACESFilmicToneMapping, PCFShadowMap } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { OX, OY, STYLE, facade, towerGeo, world } from './scene.js';
+import { FL, OX, OY, STYLE, facade, towerGeo, world, balcony } from './scene.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const vn = (x, d = 1) => x.toFixed(d).replace('.', ',');
@@ -99,28 +99,34 @@ function build3d() {
   R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.toneMapping = ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
   R.shadowMap.enabled = true; R.shadowMap.type = PCFShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
   const S = new Scene(), cam = new PerspectiveCamera(32, 1, 8, 9000);
-  S.fog = new Fog(0xdfe8e6, 950, 3300);
+  S.fog = new Fog(0xdfe8e6, 1500, 6000);
   const hemi = new HemisphereLight(0xcfe3f5, 0x8c9270, 1), sun = new DirectionalLight(0xffe6bf, 3.6); sun.position.set(-560, 470, 330); sun.castShadow = true;
   { const c = sun.shadow.camera; c.left = -600; c.right = 600; c.top = 480; c.bottom = -480; c.near = 50; c.far = 1700; sun.shadow.mapSize.setScalar(low ? 2048 : 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = .9; } S.add(hemi, sun);
   const P = (x, y, h = 0) => new Vector3(x - OX, h, y - OY);
-  const env = world(S, R, D, low), T = {}, hits = [], FX = {};
+  const env = world(S, R, D, low), T = {}, hits = [], FX = {}, bg = balcony(), hp = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), o3 = new Object3D();
   D.t.forEach(t => {
-    const fx = FX[t.z] || (FX[t.z] = facade(STYLE[t.z], t.z === 'lop')), [gf, gr, H] = towerGeo(t);
-    const m = new MeshStandardMaterial({ map: fx.map, roughnessMap: fx.rough, roughness: 1, metalness: .05, emissive: 0xffffff, emissiveMap: fx.dim, emissiveIntensity: 0 }), top = new MeshStandardMaterial({ vertexColors: true, roughness: .85, emissive: 0xffa93a, emissiveIntensity: 0 });
+    const fx = FX[t.z] || (FX[t.z] = facade(STYLE[t.z], t.z === 'lop')), [gf, gr, H, B] = towerGeo(t);
+    const m = new MeshStandardMaterial({ map: fx.map, roughnessMap: fx.rough, roughness: 1, metalness: .05, vertexColors: true, emissive: 0xffffff, emissiveMap: fx.dim, emissiveIntensity: 0 }), top = new MeshStandardMaterial({ vertexColors: true, roughness: .85, emissive: 0xffa93a, emissiveIntensity: 0 });
     [[gf, m], [gr, top]].forEach(([g, k]) => { const e = new Mesh(g, k); e.castShadow = e.receiveShadow = true; e.userData.k = t.k; S.add(e); hits.push(e); });
+    // Ban công nổi: chỉ dựng trên máy tính, điện thoại dùng ban công vẽ sẵn trên mặt tòa
+    const bm = new MeshStandardMaterial({ color: STYLE[t.z][3], vertexColors: true, roughness: .8, emissive: 0xffa93a, emissiveIntensity: 0 });
+    if (!low) { const I = new InstancedMesh(bg, bm, B.length / 6); for (let i = 0; i < B.length; i += 6) { o3.position.set(B[i], B[i + 1], B[i + 2]); o3.rotation.y = -B[i + 3] + (B[i + 4] < 0 ? Math.PI : 0); o3.scale.set(B[i + 5], FL, .95); o3.updateMatrix(); I.setMatrixAt(i / 6, o3.matrix); } I.receiveShadow = true; S.add(I); }
+    const halo = new Mesh(hp, new MeshBasicMaterial({ map: env.halo, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false })); halo.position.set(t.c[0] - OX, .9, t.c[1] - OY); halo.scale.set(78, 1, 78); halo.renderOrder = 5; halo.visible = false; S.add(halo);
     const e = document.createElement('button'); e.type = 'button'; e.className = 'gtag'; e.tabIndex = -1; e.dataset.toa = t.k; LB.appendChild(e);
-    T[t.k] = { t, m, top, fx, e, a: P(t.c[0], t.c[1], H + 7), cur: 0, dim: 0, w: 0 };
+    T[t.k] = { t, m, top, bm, bc: new Color(STYLE[t.z][3]), halo, fx, e, a: P(t.c[0], t.c[1], H + 7), cur: 0, dim: 0, w: 0 };
   });
   const ring = new Mesh(new RingGeometry(24, 28, 48), new MeshBasicMaterial({ color: 0xd64545, side: 2, transparent: true, opacity: .9 })); ring.rotation.x = -Math.PI / 2; ring.visible = false; S.add(ring);
   // Địa danh
   const marks = [['Hồ Ngọc Trai', 745, 735], ['Biển hồ nước mặn', 958, 650], ['Hồ San Hô', 262, 700], ['Vincom Mega Mall', 1060, 635, 9], ['VinUni', 580, 792, 42], ['Cao tốc Hà Nội – Hải Phòng', 318, 840], ['Đại lộ 52m', 830, 448], ['Đường Lý Thánh Tông', 480, 318], ['TechnoPark', 438, 842, 66], ['The Ocean View', 510, 362, 9], ['Đại Tây Dương', 935, 485], ['Phòng khám Vinmec', 1000, 770, 6]].map(([n, x, y, h = 3]) => { const e = document.createElement('span'); e.className = 'mk'; e.textContent = n; LB.appendChild(e); return { e, a: P(x, y, h) }; });
 
+  // Tiện ích: vị trí đọc từ bản đồ tiện ích của dự án
+  const AM = [['Biểu tượng san hô đỏ', 166, 549, 16], ['Cối xay gió', 385, 788], ['Vườn Nhật', 451, 362], ['Bể bơi 4 mùa, nhà để xe S2', 414, 736, 13], ['Sân chơi thuyền cướp biển', 419, 676], ['Cầu tình yêu', 711, 847], ['Đài phun nước con thuyền', 772, 680], ['Quảng trường Cá Voi', 895, 676], ['Bến thuyền kayak', 852, 669], ['Sân vận động VinUni', 598, 760], ['Bể bơi, nhà để xe The Ocean View', 518, 352, 13], ['Công viên nướng BBQ', 629, 425]].map(([n, x, y, h = 2], i) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'am'; e.tabIndex = -1; e.innerHTML = `<b>${i + 1}</b><i>${n}</i>`; e.onclick = () => e.classList.toggle('open'); LB.appendChild(e); return { e, a: P(x, y, h) }; });
   const C = new OrbitControls(cam, cv); C.enableDamping = !reduce; C.dampingFactor = .12; C.maxPolarAngle = 1.4; C.minPolarAngle = .12; C.minDistance = 130; C.maxDistance = 1900; C.enableZoom = true; C.zoomSpeed = .9;
   // Con lăn chỉ phóng to sau khi khách đã bấm vào bản đồ, để không chặn cuộn trang
   let armed = false; cv.addEventListener('pointerdown', () => { armed = true; }); box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') armed = false; });
   cv.addEventListener('wheel', e => { if (!armed && !e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true });
   let W = 0, Hh = 0, dirty = true, mode = 0, anim = null, lt = 0;
-  const homeView = () => { const nar = W < 700, d = nar ? 1480 : W / Hh > 1.6 ? 1010 : W < 1100 ? 980 : 910; const t = nar ? P(520, 560) : P(545, 530); return [t.clone().add(new Vector3(-.12 * d, .6 * d, .8 * d)), t]; };
+  const homeView = () => { const nar = W < 700, d = nar ? 1540 : W / Hh > 1.6 ? 1060 : W < 1100 ? 1060 : 1010; const t = nar ? P(520, 560) : P(590, 575); return [t.clone().add(new Vector3(-.12 * d, .6 * d, .8 * d)), t]; };
   const go = (p, t) => { if (reduce) { cam.position.copy(p); C.target.copy(t); C.update(); dirty = true; return; } anim = { t0: performance.now(), a: cam.position.clone(), b: p, c: C.target.clone(), d: t }; dirty = true; };
   const size = () => { const r = box.getBoundingClientRect(); if (!r.width) return; const first = !W; W = r.width; Hh = r.height; R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix(); if (first) { const [p, t] = homeView(); cam.position.copy(p); C.target.copy(t); C.update(); } dirty = true; };
   new ResizeObserver(size).observe(box); size();
@@ -135,17 +141,21 @@ function build3d() {
   $('#zin').onclick = () => zoom(.7); $('#zout').onclick = () => zoom(1.4);
   $('#rot').onclick = () => { const o = cam.position.clone().sub(C.target).applyAxisAngle(new Vector3(0, 1, 0), Math.PI / 4); go(C.target.clone().add(o), C.target.clone()); };
   $('#sun').onclick = () => { st.dusk = !st.dusk; map.sync(); };
+  $('#amb').onclick = () => { st.am = !st.am; $('#amb').setAttribute('aria-pressed', !!st.am); dirty = true; };
   $('#home').onclick = () => { const [p, t] = homeView(); go(p, t); };
 
-  const fd = new Color(0xe3ebe6), fn = new Color(0x66608f), sd = new Color(0xffdca6), sn = new Color(0xffb8a0), hd = new Color(0xcfe5fb), hn = new Color(0x7f9ad0), cw = new Color(0xffffff), cd = new Color(0x5b5f80), cs = new Color(0xffd9c4);
+  const fd = new Color(0xe3ebe6), fn = new Color(0x22335f), sd = new Color(0xffdca6), sn = new Color(0xffb8a0), hd = new Color(0xcfe5fb), hn = new Color(0x7f9ad0), cw = new Color(0xffffff), cd = new Color(0x5b5f80), cs = new Color(0xffd9c4);
   // Nhìn toàn khu thì gộp nhãn theo dự án, lại gần mới hiện từng tòa
   const G = {}; Object.values(T).forEach(o => { const g = G[o.t.z] || (G[o.t.z] = { z: o.t.z, L: [], a: new Vector3() }); g.L.push(o); });
   Object.values(G).forEach(g => { g.L.forEach(o => g.a.add(o.a)); g.a.divideScalar(g.L.length); g.a.y = Math.max(...g.L.map(o => o.a.y)); const e = g.e = document.createElement('button'); e.type = 'button'; e.className = 'gz'; e.tabIndex = -1; LB.appendChild(e); e.onclick = () => { const d = cam.position.clone().sub(C.target).setLength(W < 700 ? 600 : 500), t = g.a.clone(); t.y = 20; go(t.clone().add(d), t); }; });
+  const SPOT = []; for (const o of [8, 28, 50, 74, 100]) for (const d of [0, -45, 45, -90, 90]) SPOT.push([d, o]); SPOT.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); for (const o of [-10, -34, -60]) for (const d of [0, -50, 50]) SPOT.push([d, o]);
   function labels() {
-    let path = ''; const v = new Vector3(), used = [W <= 700 ? [0, 0, 256, 58] : [W - 60, 0, W, 258]], put = (x0, y0, x1, y1) => used.some(u => x0 < u[2] && x1 > u[0] && y0 < u[3] && y1 > u[1]) ? false : (used.push([x0, y0, x1, y1]), true);
+    let path = ''; const v = new Vector3(), used = [W <= 700 ? [0, 0, W, 60] : [0, 0, 420, 62]], put = (x0, y0, x1, y1) => used.some(u => x0 < u[2] && x1 > u[0] && y0 < u[3] && y1 > u[1]) ? false : (used.push([x0, y0, x1, y1]), true);
+    for (const m of AM) { let ok = false; if (st.am) { v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, w = m.e.offsetWidth; ok = v.z < 1 && x > 14 && x < W - 14 && y > 24 && y < Hh; if (ok) { used.push([x - 13, y - 26, x + 13, y]); m.e.style.transform = `translate(${(x - 12).toFixed(1)}px,${(y - 26).toFixed(1)}px)`; } } m.e.style.visibility = ok ? 'visible' : 'hidden'; }
     const far = cam.position.distanceTo(C.target) > (W < 700 ? 760 : 660), gs = Object.values(G);
     for (const g of gs) g.e.style.visibility = 'hidden';
-    if (far) for (const g of gs.filter(g => !filtering() || g.n).sort((a, b) => b.L.length - a.L.length)) { v.copy(g.a).project(cam); const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3, (v.x + 1) / 2 * W)), y = (1 - v.y) / 2 * Hh; if (v.z > 1 || (v.x + 1) / 2 * W < 0 || (v.x + 1) / 2 * W > W || y < 0 || y > Hh) continue; for (const off of [8, 26, 46, 68, 92, 118, -6, -30, -54, -78]) if (y - off - g.h > 1 && put(x - g.w / 2 - 2, y - off - g.h, x + g.w / 2 + 2, y - off)) { g.e.style.visibility = 'visible'; g.e.style.transform = `translate(${(x - g.w / 2).toFixed(1)}px,${(y - off - g.h).toFixed(1)}px)`; if (off > 0) path += `M${x.toFixed(1)} ${(y - off).toFixed(1)}L${((v.x + 1) / 2 * W).toFixed(1)} ${(y + 6).toFixed(1)}`; break; } }
+    if (far) for (const g of gs.filter(g => !filtering() || g.n).sort((a, b) => b.L.length - a.L.length)) { v.copy(g.a).project(cam); const x0 = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z > 1 || x0 < 0 || x0 > W || y < 0 || y > Hh) continue; let done = false;
+      for (const [dx, off] of SPOT) { const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3, x0 + dx)); if (y - off - g.h > 1 && put(x - g.w / 2 - 3, y - off - g.h - 1, x + g.w / 2 + 3, y - off + 1)) { done = true; g.e.style.visibility = 'visible'; g.e.style.transform = `translate(${(x - g.w / 2).toFixed(1)}px,${(y - off - g.h).toFixed(1)}px)`; if (off > 0) path += `M${x.toFixed(1)} ${(y - off).toFixed(1)}L${x0.toFixed(1)} ${(y + 6).toFixed(1)}`; } if (done) break; } }
     const it = Object.values(T).filter(o => { if (far && o.t.k !== st.sel) { o.e.style.visibility = 'hidden'; return false; } return true; }).map(o => { v.copy(o.a).project(cam); return { o, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * Hh, z: v.z, pr: (o.t.k === st.sel ? 100 : 0) + (o.on && filtering() ? 10 : 0) + (o.t.vr === 2 ? .3 : 0) - v.z }; }).sort((a, b) => b.pr - a.pr);
     for (const i of it) {
       const { o } = i, w = o.w || 60, h = o.t.k === st.sel ? 32 : 21; let ok = false, off = 0; const vis = i.z < 1 && i.x > w / 2 && i.x < W - w / 2 && i.y > 40 && i.y < Hh + 10;
@@ -159,7 +169,7 @@ function build3d() {
   function paint() {
     const q = mode; S.fog.color.copy(fd).lerp(fn, q); sun.color.copy(sd).lerp(sn, q); sun.intensity = 4.1 - q * 3.2; hemi.color.copy(hd).lerp(hn, q); hemi.intensity = .8 + q * .35; S.environmentIntensity = .55 - q * .2; S.environment = q > .5 ? env.e2 : env.e1; const all = !filtering();
     env.night.forEach(([m, k, a, b]) => { m[k] = a + (b - a) * q; });
-    for (const o of Object.values(T)) { const lit = o.cur > .02, s = o.t.k === st.sel; o.m.emissiveMap = lit || all ? o.fx.lit : o.fx.dim; o.m.emissiveIntensity = lit ? Math.max(q * .7, o.cur * 1.9) : q * (all ? .7 : .55); o.top.emissiveIntensity = o.cur * .55; o.m.color.copy(cw).lerp(cd, o.dim); if (s && !lit) o.m.color.copy(cs); o.top.color.copy(o.m.color); }
+    for (const o of Object.values(T)) { const lit = o.cur > .02, s = o.t.k === st.sel; o.m.emissiveMap = lit || all ? o.fx.lit : o.fx.dim; o.m.emissiveIntensity = lit ? Math.max(q * .7, o.cur * 2.1) : q * (all ? .7 : .55); o.top.emissiveIntensity = o.cur * .3; o.m.color.copy(cw).lerp(cd, o.dim); if (s && !lit) o.m.color.copy(cs); o.top.color.copy(o.m.color); o.bm.color.copy(o.bc).multiply(o.m.color); o.bm.emissiveIntensity = lit ? o.cur * .3 : 0; o.halo.visible = lit; o.halo.material.opacity = o.cur * .85; }
   }
   const live = !low && !reduce; let wt = 0, seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; dirty = true; }).observe(box);
   function frame(now) {
@@ -176,11 +186,11 @@ function build3d() {
   requestAnimationFrame(frame);
   return {
     sync() {
-      box.classList.toggle('dusk', filtering() || !!st.dusk); const sb = $('#sun'); sb.setAttribute('aria-pressed', !!st.dusk || filtering()); sb.disabled = filtering(); sb.textContent = st.dusk || filtering() ? '☾' : '☀';
+      box.classList.toggle('dusk', filtering() || !!st.dusk); const sb = $('#sun'); sb.setAttribute('aria-pressed', !!st.dusk || filtering()); sb.disabled = filtering();
       for (const o of Object.values(T)) { o.on = match(o.t); const p = price(o.t); o.e.innerHTML = `<b>${p ? lab(p).replace(' tỷ', '') : '–'}</b> <i>${esc(o.t.n)}</i>`; o.e.className = 'gtag' + (filtering() && o.on ? ' lit' : '') + (o.t.k === st.sel ? ' sel' : ''); o.e.setAttribute('aria-label', `${o.t.n}, ${lab(p)}`); }
       for (const o of Object.values(T)) o.w = o.e.offsetWidth;
       for (const g of Object.values(G)) { const L = filtering() ? g.L.filter(o => o.on) : g.L, ps = L.map(o => price(o.t)).filter(Boolean), v = ps.map(p => p[0]), a = Math.min(...v), b = Math.max(...v), ap = ps.length && ps.every(p => p[1] !== 'o') ? '≈' : ''; g.n = L.length;
-        g.e.className = 'gz' + (filtering() ? ' lit' : ''); g.e.innerHTML = `<i>${esc(D.z[g.z].n.replace('LUMIÈRE ', '').replace(/^The /, ''))}</i><b>${ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() ? `<small>${L.length}/${g.L.length} tòa sáng</small>` : ''}`; g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; }
+        g.e.className = 'gz' + (filtering() ? ' lit' : ''); g.e.innerHTML = `<i><u style="background:${STYLE[g.z][4]}"></u>${esc(D.z[g.z].n.replace('LUMIÈRE ', '').replace(/^The /, ''))}</i><b>${ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() ? `<small>${L.length}/${g.L.length} tòa sáng</small>` : ''}`; g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; }
       const s = T[st.sel]; ring.visible = !!s; if (s) ring.position.set(s.a.x, 2, s.a.z); dirty = true;
     },
     fly(k) { const o = T[k], d = cam.position.clone().sub(C.target).setLength(W < 700 ? 420 : 380); const t = o.a.clone(); t.y = o.a.y * .5; go(t.clone().add(d), t); },
