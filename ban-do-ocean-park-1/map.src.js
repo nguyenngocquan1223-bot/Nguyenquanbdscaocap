@@ -1,7 +1,7 @@
 // Bản đồ 3D Ocean Park 1. Nguồn của map.js, đóng gói bằng: npx esbuild map.src.js --bundle --minify --format=iife --outfile=map.js
 import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, DirectionalLight, Mesh, MeshStandardMaterial, MeshBasicMaterial, Raycaster, Vector2, Vector3, RingGeometry, PlaneGeometry, InstancedMesh, Object3D, AdditiveBlending, ACESFilmicToneMapping, PCFShadowMap } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { FL, OX, OY, STYLE, facade, towerGeo, world, balcony } from './scene.js';
+import { FL, OX, OY, STYLE, facade, towerGeo, world, balcony, mat } from './scene.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const vn = (x, d = 1) => x.toFixed(d).replace('.', ',');
@@ -80,9 +80,9 @@ function panel() {
   const own = t.p.a && t.p.a[1] === 'o';
   el.innerHTML = `<div class="ph1"><div><p class="eyebrow">${esc(z.n)}</p><h2>${esc(t.n)}</h2></div><button type="button" id="pclose" aria-label="Đóng">×</button></div>
   <p class="pmeta">${t.f} tầng${t.u ? ` · ${t.u.toLocaleString('vi-VN')} căn` : ''} · ${esc(z.h)}</p>
-  ${t.ap ? '<p class="warn">Vị trí tòa này trên bản đồ là gần đúng: tài liệu em có chỉ rõ lô đất, chưa rõ thứ tự từng tòa.</p>' : ''}
+  ${t.ap ? '<p class="warn">Vị trí tòa này trên bản đồ là gần đúng: tài liệu em có chỉ rõ lô đất, chưa rõ tòa nào đứng trước, tòa nào đứng sau.</p>' : ''}
   <table class="ptab"><caption>Giá rao trung bình</caption><tbody>${row('a', 'Mọi loại')}${row('0', 'Studio')}${row('1', '1PN, 1PN+1')}${row('2', '2PN, 2PN+1')}${row('3', '3PN')}</tbody></table>
-  ${own ? '' : `<p class="warn">Dấu ≈: tòa này quá ít tin rao nên dùng số của ${sib}.</p>`}
+  ${own ? '' : !t.p.a ? '<p class="warn">Chủ đầu tư chưa công bố tên tòa này nên em chưa gắn giá.</p>' : `<p class="warn">Dấu ≈: tòa này quá ít tin rao nên dùng số của ${sib}.</p>`}
   <h3>Hướng nhìn ${t.vr === 2 ? '<span class="tag2">Hướng đẹp</span>' : ''}</h3><p>${esc(t.v)} <small>${t.vs === 'r' ? 'Theo ghi chú trong tin rao.' : 'Suy từ vị trí trên bản đồ, chưa kiểm tại căn.'}</small></p>
   <h3>Vì sao có giá này</h3><p>${esc(z.why)}</p>
   <div class="pc"><div class="pro"><h3>Ưu điểm</h3>${ul(z.pro)}</div><div class="con"><h3>Nhược điểm</h3>${ul(z.con)}</div></div>
@@ -95,8 +95,8 @@ function panel() {
 function build3d() {
   const box = $('#stage'), cv = $('#gl'), LB = $('#labels'), lines = $('#lines');
   const low = box.clientWidth < 700 || matchMedia('(pointer: coarse)').matches;
-  const R = new WebGLRenderer({ canvas: cv, antialias: true });
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.toneMapping = ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
+  const R = new WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+  let dpr = Math.min(devicePixelRatio || 1, low ? 1.75 : 2); R.setPixelRatio(dpr); R.toneMapping = ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
   R.shadowMap.enabled = true; R.shadowMap.type = PCFShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
   const S = new Scene(), cam = new PerspectiveCamera(32, 1, 8, 9000);
   S.fog = new Fog(0xdfe8e6, 1500, 6000);
@@ -106,10 +106,10 @@ function build3d() {
   const env = world(S, R, D, low), T = {}, hits = [], FX = {}, bg = balcony(), hp = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), o3 = new Object3D();
   D.t.forEach(t => {
     const fx = FX[t.z] || (FX[t.z] = facade(STYLE[t.z], t.z === 'lop')), [gf, gr, H, B] = towerGeo(t);
-    const m = new MeshStandardMaterial({ map: fx.map, roughnessMap: fx.rough, roughness: 1, metalness: .05, vertexColors: true, emissive: 0xffffff, emissiveMap: fx.dim, emissiveIntensity: 0 }), top = new MeshStandardMaterial({ vertexColors: true, roughness: .85, emissive: 0xffa93a, emissiveIntensity: 0 });
+    const m = mat(low, { map: fx.map, roughnessMap: fx.rough, roughness: 1, metalness: .05, vertexColors: true, emissive: 0xffffff, emissiveMap: fx.dim, emissiveIntensity: 0 }), top = mat(low, { vertexColors: true, roughness: .85, emissive: 0xffa93a, emissiveIntensity: 0 });
     [[gf, m], [gr, top]].forEach(([g, k]) => { const e = new Mesh(g, k); e.castShadow = e.receiveShadow = true; e.userData.k = t.k; S.add(e); hits.push(e); });
     // Ban công nổi: chỉ dựng trên máy tính, điện thoại dùng ban công vẽ sẵn trên mặt tòa
-    const bm = new MeshStandardMaterial({ color: STYLE[t.z][3], vertexColors: true, roughness: .8, emissive: 0xffa93a, emissiveIntensity: 0 });
+    const bm = mat(low, { color: STYLE[t.z][3], vertexColors: true, roughness: .8, emissive: 0xffa93a, emissiveIntensity: 0 });
     if (!low) { const I = new InstancedMesh(bg, bm, B.length / 6); for (let i = 0; i < B.length; i += 6) { o3.position.set(B[i], B[i + 1], B[i + 2]); o3.rotation.y = -B[i + 3] + (B[i + 4] < 0 ? Math.PI : 0); o3.scale.set(B[i + 5], FL, .95); o3.updateMatrix(); I.setMatrixAt(i / 6, o3.matrix); } I.receiveShadow = true; S.add(I); }
     const halo = new Mesh(hp, new MeshBasicMaterial({ map: env.halo, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false })); halo.position.set(t.c[0] - OX, .9, t.c[1] - OY); halo.scale.set(78, 1, 78); halo.renderOrder = 5; halo.visible = false; S.add(halo);
     const e = document.createElement('button'); e.type = 'button'; e.className = 'gtag'; e.tabIndex = -1; e.dataset.toa = t.k; LB.appendChild(e);
@@ -121,7 +121,7 @@ function build3d() {
 
   // Tiện ích: vị trí đọc từ bản đồ tiện ích của dự án
   const AM = [['Biểu tượng san hô đỏ', 166, 549, 16], ['Cối xay gió', 385, 788], ['Vườn Nhật', 451, 362], ['Bể bơi 4 mùa, nhà để xe S2', 414, 736, 13], ['Sân chơi thuyền cướp biển', 419, 676], ['Cầu tình yêu', 711, 847], ['Đài phun nước con thuyền', 772, 680], ['Quảng trường Cá Voi', 895, 676], ['Bến thuyền kayak', 852, 669], ['Sân vận động VinUni', 598, 760], ['Bể bơi, nhà để xe The Ocean View', 518, 352, 13], ['Công viên nướng BBQ', 629, 425]].map(([n, x, y, h = 2], i) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'am'; e.tabIndex = -1; e.innerHTML = `<b>${i + 1}</b><i>${n}</i>`; e.onclick = () => e.classList.toggle('open'); LB.appendChild(e); return { e, a: P(x, y, h) }; });
-  const C = new OrbitControls(cam, cv); C.enableDamping = !reduce; C.dampingFactor = .12; C.maxPolarAngle = 1.4; C.minPolarAngle = .12; C.minDistance = 130; C.maxDistance = 1900; C.enableZoom = true; C.zoomSpeed = .9;
+  const C = new OrbitControls(cam, cv); C.enableDamping = !reduce; C.dampingFactor = low ? .09 : .12; if (low) C.rotateSpeed = .75; C.maxPolarAngle = 1.4; C.minPolarAngle = .12; C.minDistance = 130; C.maxDistance = 1900; C.enableZoom = true; C.zoomSpeed = .9;
   // Con lăn chỉ phóng to sau khi khách đã bấm vào bản đồ, để không chặn cuộn trang
   let armed = false; cv.addEventListener('pointerdown', () => { armed = true; }); box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') armed = false; });
   cv.addEventListener('wheel', e => { if (!armed && !e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true });
@@ -132,10 +132,12 @@ function build3d() {
   new ResizeObserver(size).observe(box); size();
   C.addEventListener('change', () => { dirty = true; const t = C.target; t.x = Math.max(-560, Math.min(560, t.x)); t.z = Math.max(-430, Math.min(430, t.z)); });
   C.addEventListener('start', () => { anim = null; });
+  if (low) LB.classList.add('touch');
+  const onTag = e => { if (!low) return null; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let b = null; for (const q of shown) if (q.e.onclick || q.e.dataset.toa) { const px = q.x - 5, py = q.y - 5; if (x >= px && x <= px + q.w + 10 && y >= py && y <= py + q.h + 10) { const d = Math.hypot(x - q.x - q.w / 2, y - q.y - q.h / 2); if (!b || d < b.d) b = { e: q.e, d }; } } return b && b.e; };
   const ray = new Raycaster(), v2 = new Vector2(); let dn = null;
   const pick = e => { const r = cv.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, cam); const h = ray.intersectObjects(hits)[0]; return h && h.object.userData.k; };
   cv.addEventListener('pointerdown', e => dn = [e.clientX, e.clientY]);
-  cv.addEventListener('pointerup', e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 6) { const k = pick(e); if (k) select(k, false); } dn = null; });
+  cv.addEventListener('pointerup', e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < (low ? 10 : 6)) { const g = onTag(e); if (g) { g.click(); dn = null; return; } const k = pick(e); if (k) select(k, false); } dn = null; });
   cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) cv.style.cursor = pick(e) ? 'pointer' : 'grab'; });
   const zoom = f => { const o = cam.position.clone().sub(C.target).multiplyScalar(f); const L = o.length(); o.setLength(Math.max(C.minDistance, Math.min(C.maxDistance, L))); go(C.target.clone().add(o), C.target.clone()); };
   $('#zin').onclick = () => zoom(.7); $('#zout').onclick = () => zoom(1.4);
@@ -150,33 +152,40 @@ function build3d() {
   Object.values(G).forEach(g => { g.L.forEach(o => g.a.add(o.a)); g.a.divideScalar(g.L.length); g.a.y = Math.max(...g.L.map(o => o.a.y)); const e = g.e = document.createElement('button'); e.type = 'button'; e.className = 'gz'; e.tabIndex = -1; LB.appendChild(e); e.onclick = () => { focus = g.z; const d = cam.position.clone().sub(C.target).setLength(W < 700 ? 600 : 500), t = g.a.clone(); t.y = 20; go(t.clone().add(d), t); }; });
   let focus = null; const grid = (os, ds) => os.flatMap(o => ds.map(d => [d, o])).sort((a, b) => Math.hypot(a[0], a[1] * 1.2) - Math.hypot(b[0], b[1] * 1.2)), CLOSE = [[0, 6], [0, 24], [0, 42], [0, 60]], NEAR = grid([-14, -5, 4, 14, 24], [0, -14, 14, -26, 26]), WIDE = grid([6, 28, 50, 72, 94, 116], [0, -40, 40, -80, 80]);
   const SPOT = []; for (const o of [8, 28, 50, 74, 100, 130, 160]) for (const d of [0, -45, 45, -90, 90]) SPOT.push([d, o]); SPOT.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); for (const o of [-10, -34, -60]) for (const d of [0, -50, 50]) SPOT.push([d, o]); for (const d of [-140, 140, -185, 185, -230, 230]) for (const o of [0, 30, -30, 60, -60]) SPOT.push([d, o]);
+  const shown = [], pos = (e, x, y, a, ax, ay, w, h) => { e.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; shown.push({ e, x, y, a, dx: x - ax, dy: y - ay, w, h }); }, show = (e, on) => { if (e._v !== on) { e._v = on; e.style.visibility = on ? 'visible' : 'hidden'; } };
+  const vq = new Vector3();
+  function slide() {
+    for (const q of shown) { vq.copy(q.a).project(cam); q.x = (vq.x + 1) / 2 * W + q.dx; q.y = (1 - vq.y) / 2 * Hh + q.dy; const on = vq.z < 1 && q.x > -q.w * .5 && q.x < W - q.w * .5 && q.y > (W < 700 ? 58 : 0) && q.y < Hh - 8; show(q.e, on); if (on) q.e.style.transform = `translate3d(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px,0)`; }
+  }
   function labels() {
+    shown.length = 0;
     let path = ''; const v = new Vector3(), used = [W <= 700 ? [0, 0, W, 60] : [0, 0, 420, 62]], put = (x0, y0, x1, y1) => used.some(u => x0 < u[2] && x1 > u[0] && y0 < u[3] && y1 > u[1]) ? false : (used.push([x0, y0, x1, y1]), true);
-    for (const m of AM) { let ok = false; if (st.am) { v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, w = m.e.offsetWidth; ok = v.z < 1 && x > 14 && x < W - 14 && y > 24 && y < Hh; if (ok) { used.push([x - 13, y - 26, x + 13, y]); m.e.style.transform = `translate(${(x - 12).toFixed(1)}px,${(y - 26).toFixed(1)}px)`; } } m.e.style.visibility = ok ? 'visible' : 'hidden'; }
+    for (const m of AM) { let ok = false; if (st.am) { v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, w = 24; ok = v.z < 1 && x > 14 && x < W - 14 && y > 24 && y < Hh; if (ok) { used.push([x - 13, y - 26, x + 13, y]); pos(m.e, x - 12, y - 26, m.a, x, y, w, 24); } } show(m.e, ok); }
     const far = cam.position.distanceTo(C.target) > (W < 700 ? 760 : 660), gs = Object.values(G);
-    for (const g of gs) g.e.style.visibility = 'hidden';
+    for (const g of gs) g.on = false;
     const groups = () => {
     if (far) for (const g of gs.filter(g => !filtering() || g.n).sort((a, b) => b.L.length - a.L.length)) { v.copy(g.a).project(cam); const x0 = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z > 1 || x0 < 0 || x0 > W || y < 0 || y > Hh) continue; let done = false;
-      for (const [dx, off] of SPOT) { const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3, x0 + dx)); if (y - off - g.h > 1 && put(x - g.w / 2 - 3, y - off - g.h - 1, x + g.w / 2 + 3, y - off + 1)) { done = true; g.e.style.visibility = 'visible'; g.e.style.transform = `translate(${(x - g.w / 2).toFixed(1)}px,${(y - off - g.h).toFixed(1)}px)`; if (off > 0) path += `M${x.toFixed(1)} ${(y - off).toFixed(1)}L${x0.toFixed(1)} ${(y + 6).toFixed(1)}`; } if (done) break; } }
+      for (const [dx, off] of SPOT) { if (W < 700 && Math.abs(dx) > 90) continue; const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3, x0 + dx)); if (y - off - g.h > 1 && put(x - g.w / 2 - 3, y - off - g.h - 1, x + g.w / 2 + 3, y - off + 1)) { done = true; g.on = true; pos(g.e, x - g.w / 2, y - off - g.h, g.a, x0, y, g.w, g.h); if (off > 0) path += `M${x.toFixed(1)} ${(y - off).toFixed(1)}L${x0.toFixed(1)} ${(y + 6).toFixed(1)}`; } if (done) break; } }
     };
     if (W < 700) groups();
     const it = Object.values(T).map(o => { v.copy(o.a).project(cam); return { o, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * Hh, z: v.z, pr: (o.t.k === st.sel ? 100 : 0) + (o.on && filtering() ? 10 : 0) + (o.t.z === focus ? 5 : 0) + (o.t.vr === 2 ? .3 : 0) - v.z }; }).sort((a, b) => b.pr - a.pr);
     for (const i of it) {
       const { o } = i, sel = o.t.k === st.sel, mini = far && !sel, w = (mini ? o.wm : o.w) || 60, h = sel ? 32 : mini ? 16 : 21; let ok = false, off = 0, dx = 0; const vis = i.z < 1 && i.x > w / 2 && i.x < W - w / 2 && i.y > 40 && i.y < Hh + 10; o.e.classList.toggle('nm', mini); o.e.classList.toggle('gt-cur', !far && o.t.z === focus);
       if (vis && !(filtering() && !o.on && !sel)) for ([dx, off] of mini ? NEAR : o.t.z === focus ? WIDE : CLOSE) { const x = i.x + dx; if (x > w / 2 && x < W - w / 2 && i.y - off - h > 1 && put(x - w / 2 - 1, i.y - off - h, x + w / 2 + 1, i.y - off)) { ok = true; break; } }
-      o.e.style.visibility = ok ? 'visible' : 'hidden';
-      if (ok) { o.e.style.transform = `translate(${(i.x + dx - w / 2).toFixed(1)}px,${(i.y - off - h).toFixed(1)}px)`; if (off > 0) path += `M${(i.x + dx).toFixed(1)} ${(i.y - off - 2).toFixed(1)}L${i.x.toFixed(1)} ${i.y.toFixed(1)}`; }
+      show(o.e, ok);
+      if (ok) { pos(o.e, i.x + dx - w / 2, i.y - off - h, o.a, i.x, i.y, w, h); if (off > 0) path += `M${(i.x + dx).toFixed(1)} ${(i.y - off - 2).toFixed(1)}L${i.x.toFixed(1)} ${i.y.toFixed(1)}`; }
     }
     if (W >= 700) groups();
+    for (const g of gs) show(g.e, g.on);
     lines.setAttribute('d', path);
-    for (const m of marks) { v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, w = m.e.offsetWidth; const ok = v.z < 1 && x > w / 2 && x < W - w / 2 && y > 20 && y < Hh - 10 && put(x - w / 2, y - 9, x + w / 2, y + 9); m.e.style.visibility = ok ? 'visible' : 'hidden'; if (ok) m.e.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - 9).toFixed(1)}px)`; }
+    for (const m of marks) { v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, w = m.w || (m.w = m.e.offsetWidth); const ok = v.z < 1 && x > w / 2 && x < W - w / 2 && y > 20 && y < Hh - 10 && put(x - w / 2, y - 9, x + w / 2, y + 9); show(m.e, ok); if (ok) pos(m.e, x - w / 2, y - 9, m.a, x, y, w, 18); }
   }
   function paint() {
-    const q = mode; S.fog.color.copy(fd).lerp(fn, q); sun.color.copy(sd).lerp(sn, q); sun.intensity = 4.1 - q * 3.2; hemi.color.copy(hd).lerp(hn, q); hemi.intensity = .8 + q * .35; S.environmentIntensity = .55 - q * .2; S.environment = q > .5 ? env.e2 : env.e1; const all = !filtering();
+    const q = mode; S.fog.color.copy(fd).lerp(fn, q); sun.color.copy(sd).lerp(sn, q); sun.intensity = 4.1 - q * 3.2; hemi.color.copy(hd).lerp(hn, q); hemi.intensity = low ? 1.75 - q * .15 : .8 + q * .35; S.environmentIntensity = .55 - q * .2; S.environment = q > .5 ? env.e2 : env.e1; const all = !filtering();
     env.night.forEach(([m, k, a, b]) => { m[k] = a + (b - a) * q; });
     for (const o of Object.values(T)) { const lit = o.cur > .02, s = o.t.k === st.sel; o.m.emissiveMap = lit || all ? o.fx.lit : o.fx.dim; o.m.emissiveIntensity = lit ? Math.max(q * .7, o.cur * 2.1) : q * (all ? .7 : .55); o.top.emissiveIntensity = o.cur * .3; o.m.color.copy(cw).lerp(cd, o.dim); if (s && !lit) o.m.color.copy(cs); o.top.color.copy(o.m.color); o.bm.color.copy(o.bc).multiply(o.m.color); o.bm.emissiveIntensity = lit ? o.cur * .3 : 0; o.halo.visible = lit; o.halo.material.opacity = o.cur * .85; }
   }
-  const live = !low && !reduce; let wt = 0, seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; dirty = true; }).observe(box);
+  const live = !low && !reduce; let wt = 0, seen = true, moving = false, tm = 0, tl = 0, lr = 0, nf = 0, slow = 0, was = null, lock = false; new IntersectionObserver(e => { seen = e[0].isIntersecting; dirty = true; }).observe(box);
   function frame(now) {
     requestAnimationFrame(frame); if (!seen) return;
     const dt = Math.min(.05, (now - lt) / 1000 || .016); lt = now;
@@ -185,14 +194,22 @@ function build3d() {
     const f = filtering() ? 1 : 0, step = (a, b) => reduce ? b : Math.abs(a - b) < .01 ? b : a + (b - a) * Math.min(1, dt * 7);
     const m2 = step(mode, f || st.dusk ? 1 : 0); if (m2 !== mode) { mode = m2; dirty = true; }
     for (const o of Object.values(T)) { const c = step(o.cur, f && o.on ? 1 : 0), d = step(o.dim, f && !o.on ? 1 : 0); if (c !== o.cur || d !== o.dim) { o.cur = c; o.dim = d; dirty = true; } }
-    if (!dirty) { if (live && now - wt > 50) { wt = now; env.water.offset.set(now * 6e-6, now * 4e-6); R.render(S, cam); } return; }
-    dirty = false; paint(); R.render(S, cam); labels();
+    if (!dirty && moving && now - tm > 140) { moving = false; LB.classList.remove('mv'); labels(); }
+    if (!dirty) { slow = 0; nf = 0; if (live && now - wt > 50) { wt = now; env.water.offset.set(now * 6e-6, now * 4e-6); R.render(S, cam); } return; }
+    dirty = false; const cont = now - tm < 500; tm = now; paint(); R.render(S, cam);
+    if (cont) { nf++; slow += Math.min(120, now - lr); if (nf >= 14) { const avg = slow / nf, set = d => { dpr = d; R.setPixelRatio(d); R.setSize(W, Hh, false); R.render(S, cam); }; nf = slow = 0;
+        // hạ độ nét mà không mượt hơn (máy đang khóa 30 hình/giây) thì trả lại như cũ
+        if (was && avg > was[0] * .88) { set(was[1]); lock = true; } else if (!lock && avg > 23 && dpr > 1) { was = [avg, dpr]; set(Math.max(1, dpr - (avg > 40 ? .5 : .25))); } else was = null; } } lr = now;
+    if (cont && !moving) { moving = true; LB.classList.add('mv'); }
+    if (moving && now - tl < 330) slide(); else { tl = now; labels(); }
   }
+  // Biên dịch sẵn vật liệu quầng sáng để lần lọc đầu không khựng
+  { const L = Object.values(T); L.forEach(o => o.halo.visible = true); ring.visible = true; R.compile(S, cam); L.forEach(o => o.halo.visible = false); ring.visible = false; }
   requestAnimationFrame(frame);
   return {
     sync() {
       box.classList.toggle('dusk', filtering() || !!st.dusk); const sb = $('#sun'); sb.setAttribute('aria-pressed', !!st.dusk || filtering()); sb.disabled = filtering();
-      for (const o of Object.values(T)) { o.on = match(o.t); const p = price(o.t); o.e.innerHTML = `<b>${esc(o.t.n)}</b><s>${esc(o.t.k.replace('LOP', 'LOP '))}</s> <i>${p ? lab(p) : 'chưa có giá'}</i>`; o.e.className = 'gtag' + (filtering() && o.on ? ' lit' : '') + (o.t.k === st.sel ? ' sel' : ''); o.e.setAttribute('aria-label', `${o.t.n}, ${lab(p)}`); }
+      for (const o of Object.values(T)) { o.on = match(o.t); const p = price(o.t); o.e.innerHTML = `<b>${esc(o.t.s || o.t.n)}</b><s>${esc(o.t.s || o.t.k)}</s> <i>${p ? lab(p) : 'chưa có giá'}</i>`; o.e.className = 'gtag' + (filtering() && o.on ? ' lit' : '') + (o.t.k === st.sel ? ' sel' : ''); o.e.setAttribute('aria-label', `${o.t.n}, ${lab(p)}`); }
       for (const o of Object.values(T)) { o.w = o.e.offsetWidth; o.e.classList.add('nm'); o.wm = o.e.offsetWidth; o.e.classList.remove('nm'); }
       for (const g of Object.values(G)) { const L = filtering() ? g.L.filter(o => o.on) : g.L, ps = L.map(o => price(o.t)).filter(Boolean), v = ps.map(p => p[0]), a = Math.min(...v), b = Math.max(...v), ap = ps.length && ps.every(p => p[1] !== 'o') ? '≈' : ''; g.n = L.length;
         g.e.className = 'gz' + (filtering() ? ' lit' : ''); g.e.innerHTML = `<i><u style="background:${STYLE[g.z][4]}"></u>${esc(D.z[g.z].n.replace('LUMIÈRE ', '').replace(/^The /, ''))}</i><b>${ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() ? `<small>${L.length}/${g.L.length} tòa sáng</small>` : ''}`; g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; }
