@@ -2,6 +2,7 @@
 import { Mesh, MeshStandardMaterial, MeshLambertMaterial, MeshBasicMaterial, PlaneGeometry, ShapeGeometry, Shape, Path, BufferGeometry, Float32BufferAttribute, CanvasTexture, RepeatWrapping, SRGBColorSpace, InstancedMesh, Object3D, Color, SphereGeometry, IcosahedronGeometry, CylinderGeometry, ConeGeometry, BackSide, PMREMGenerator, Scene, DoubleSide, Points, PointsMaterial, AdditiveBlending } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { noikhu } from './noikhu.js';
+import { surround } from './xungquanh.js';
 
 export const OX = 650, OY = 610, FL = 1.45, TH = 8.2;
 const RX = 80, RY = 190, RW = 1130, RH = 890; // vùng mặt đất vẽ chi tiết
@@ -95,45 +96,41 @@ export async function world(S, R, D, low, nap) {
   const X = x => (x - RX) * k, Y = y => (y - RY) * k;
   const path = (c, P, close) => { c.beginPath(); P.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); if (close) c.closePath(); };
   const blot = (c, n, cols, a, r0, r1) => { for (let i = 0; i < n; i++) { c.globalAlpha = a * (.4 + rnd() * .6); c.fillStyle = cols[rnd() * cols.length | 0]; c.beginPath(); c.ellipse(rnd() * GW, rnd() * GH, (r0 + rnd() * (r1 - r0)) * k, (r0 + rnd() * (r1 - r0)) * k * .6, rnd() * 3, 0, 7); c.fill(); } c.globalAlpha = 1; };
-  g.fillStyle = '#6f9f4c'; g.fillRect(0, 0, GW, GH); blot(g, 900, ['#64854a', '#86a05f', '#a3a676', '#527a40', '#93a067'], .14, 5, 26); blot(g, 7000, ['#4d7238', '#97b06c', '#5f8644'], .3, .4, 1.6);
+  g.fillStyle = '#71864f'; g.fillRect(0, 0, GW, GH); blot(g, 900, ['#5f7745', '#84925f', '#9c9a70', '#53703f', '#8b9163'], .16, 5, 26); blot(g, 7000, ['#4c6638', '#8b9a64', '#5c7642'], .28, .4, 1.6);
   g.lineJoin = g.lineCap = 'round';
   const fill = (P, c) => { path(g, P, 1); g.fillStyle = c; g.fill(); };
-  E.lots.forEach(p => { fill(p, '#a2b27e'); path(g, p, 1); g.strokeStyle = '#d6cfbf'; g.lineWidth = 2.2 * k; g.stroke(); });
-  fill(E.uni, '#74a355'); path(g, E.uni, 1); g.strokeStyle = '#d6cfbf'; g.lineWidth = 2.6 * k; g.stroke();
+  E.lots.forEach(p => { fill(p, '#8f9c70'); path(g, p, 1); g.strokeStyle = '#d6cfbf'; g.lineWidth = 2.2 * k; g.stroke(); });
+  fill(E.uni, '#738b52'); path(g, E.uni, 1); g.strokeStyle = '#d6cfbf'; g.lineWidth = 2.6 * k; g.stroke();
   // Lối đi trong khuôn viên VinUni
   g.strokeStyle = '#d9d0bd'; g.lineWidth = 2 * k; [[[540, 742], [600, 800], [690, 840]], [[470, 880], [545, 820], [600, 800]], [[600, 800], [585, 880], [540, 915]], [[600, 800], [660, 790]]].forEach(p => { path(g, spline(p, false)); g.stroke(); });
   // Bãi cát quanh hồ
   water.forEach(([n, p]) => { path(g, p, 1); const s = n === 'river' ? ['#8c9a68', 5] : ['#f6ead0', n === 'lagoon' ? 24 : n === 'canal' ? 6 : 11]; g.strokeStyle = n === 'river' ? '#7c8f58' : '#c9c08f'; g.lineWidth = (s[1] + 3) * k; g.stroke(); g.strokeStyle = s[0]; g.lineWidth = s[1] * k; g.stroke(); g.strokeStyle = 'rgba(120,150,130,.55)'; g.lineWidth = 2 * k; g.stroke(); });
   E.house.forEach(h => { path(g, rect(h[0], h[1], h[4] * Math.PI / 180, h[2] + 2.6, h[3] + 3.4), 1); g.fillStyle = '#c4bdab'; g.fill(); });
-  E.house.forEach(h => { path(g, rect(h[0], h[1], h[4] * Math.PI / 180, h[2] + 1.2, h[3] + 1.8), 1); g.fillStyle = '#86a866'; g.fill(); });
+  E.house.forEach(h => { path(g, rect(h[0], h[1], h[4] * Math.PI / 180, h[2] + 1.2, h[3] + 1.8), 1); g.fillStyle = '#7d9460'; g.fill(); });
   // Sân vườn, bể bơi, sân thể thao trong cụm tòa
   const T = Object.fromEntries(D.t.map(t => [t.k, t.c])), cen = ks => ks.reduce((a, q) => [a[0] + T[q][0] / ks.length, a[1] + T[q][1] / ks.length], [0, 0]);
   const cl = [['S1.05', 'S1.06', 'S1.07'], ['S1.08', 'S1.09'], ['S1.01', 'S1.02', 'S1.03'], ['S1.10', 'S1.11', 'S1.12'], ['S2.02', 'S2.03', 'S2.05'], ['S2.06', 'S2.07', 'S2.08', 'S2.09'], ['S2.10', 'S2.11', 'S2.12'], ['S2.15', 'S2.16', 'S2.17'], ['S2.18', 'S2.19'], ['R1.01', 'R1.02', 'R1.03', 'R1.05'], ['P1', 'P2', 'P3', 'P4'], ['ZR1', 'ZR2', 'ZR3'], ['BE1', 'BE2', 'BE4'], ['LD1', 'LD2', 'LD3'], ['PR1', 'PR2', 'PR5', 'PR6'], ['M1', 'M2', 'M3'], ['H1', 'H2', 'H3'], ['L1', 'L2', 'L3'], ['LOP1', 'LOP2'], ['LOP3', 'LOP4'], ['SE1', 'SE2', 'SEP']];
-  cl.forEach((ks, i) => { const [x, y] = cen(ks), a = (i % 2 ? -.6 : .55); path(g, rect(x, y, a, 26, 20), 1); g.fillStyle = '#7fb85c'; g.fill(); });
+  cl.forEach((ks, i) => { const [x, y] = cen(ks), a = (i % 2 ? -.6 : .55); path(g, rect(x, y, a, 26, 20), 1); g.fillStyle = '#789c57'; g.fill(); });
   // Nền cỏ và lối dạo nối các tiện ích nội khu cùng một dự án
-  const NK = E.nk; NK.forEach(q => { path(g, rect(q[1], q[2], q[5] * Math.PI / 180, q[3] + 6, q[4] + 6), 1); g.strokeStyle = g.fillStyle = '#7fb85c'; g.lineWidth = 3 * k; g.stroke(); g.fill(); });
+  const NK = E.nk; NK.forEach(q => { path(g, rect(q[1], q[2], q[5] * Math.PI / 180, q[3] + 6, q[4] + 6), 1); g.strokeStyle = g.fillStyle = '#789c57'; g.lineWidth = 3 * k; g.stroke(); g.fill(); });
   g.strokeStyle = '#ece3d0'; g.lineWidth = 1.5 * k; NK.forEach((q, i) => NK.map((z, j) => [Math.hypot(z[1] - q[1], z[2] - q[2]), j]).filter(z => z[1] !== i && NK[z[1]][7] === q[7] && z[0] < 34).sort((a, b) => a[0] - b[0]).slice(0, 2).forEach(([d, j]) => { const z = NK[j], m = i % 2 ? .16 : -.16; g.beginPath(); g.moveTo(X(q[1]), Y(q[2])); g.quadraticCurveTo(X((q[1] + z[1]) / 2 + (z[2] - q[2]) * m), Y((q[2] + z[2]) / 2 - (z[1] - q[1]) * m), X(z[1]), Y(z[2])); g.stroke(); }));
   // Đường: vỉa hè, nhựa, dải phân cách, vạch kẻ
   const line = (P, w, c, dash) => { path(g, P); g.strokeStyle = c; g.lineWidth = w * k; g.setLineDash(dash ? dash.map(v => v * k) : []); g.lineCap = dash ? 'butt' : 'round'; g.stroke(); g.setLineDash([]); };
   roads.forEach(([w, p]) => line(p, w + 3.6, '#d3ccbc')); line(hw, 21, '#9aa07f'); roads.forEach(([w, p]) => line(p, w, '#62676b'));
-  roads.forEach(([w, p]) => { if (w >= 7) { line(p, 1.5, '#6f9c4d'); line(p, w * .55, 'rgba(0,0,0,0)'); } else if (w >= 4) line(p, .35, '#eceae2', [2.4, 2.8]); });
+  roads.forEach(([w, p]) => { if (w >= 7) { line(p, 1.5, '#6b8449'); line(p, w * .55, 'rgba(0,0,0,0)'); } else if (w >= 4) line(p, .35, '#eceae2', [2.4, 2.8]); });
   line(hw, 17, '#74797c'); line(hw, 15.6, '#63686c'); line(hw, 1.4, '#b9bdb8'); [-3.9, 3.9, -7, 7].forEach(o => { const q = hw.map((p, i) => { const a = hw[Math.max(0, i - 1)], b = hw[Math.min(hw.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * o, p[1] + (b[0] - a[0]) / l * o]; }); line(q, .35, '#eceae2', Math.abs(o) < 5 ? [4, 5] : null); });
-  { const [x, y, a] = [598, 760, .55]; g.save(); g.translate(X(x), Y(y)); g.rotate(a); const oval = (w, h, c) => { g.beginPath(); g.roundRect(-w / 2 * k, -h / 2 * k, w * k, h * k, h / 2 * k); g.fillStyle = c; g.fill(); }; oval(46, 25, '#e6dfd0'); oval(43, 22, '#c4553a'); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .3 * k; for (const v of [1.6, 3.2]) { g.beginPath(); g.roundRect((-21.5 + v) * k, (-11 + v) * k, (43 - 2 * v) * k, (22 - 2 * v) * k, 9 * k); g.stroke(); } oval(33, 12, '#5aa23f'); g.restore(); }
+  { const [x, y, a] = [598, 760, .55]; g.save(); g.translate(X(x), Y(y)); g.rotate(a); const oval = (w, h, c) => { g.beginPath(); g.roundRect(-w / 2 * k, -h / 2 * k, w * k, h * k, h / 2 * k); g.fillStyle = c; g.fill(); }; oval(46, 25, '#d9d2c3'); oval(43, 22, '#a9583f'); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .3 * k; for (const v of [1.6, 3.2]) { g.beginPath(); g.roundRect((-21.5 + v) * k, (-11 + v) * k, (43 - 2 * v) * k, (22 - 2 * v) * k, 9 * k); g.stroke(); } oval(33, 12, '#5f8f47'); g.restore(); }
   // Bóng tiếp đất dưới chân công trình
   g.shadowColor = 'rgba(20,28,24,.75)'; g.shadowBlur = 5 * k; g.fillStyle = '#8d8877';
   D.t.forEach(t => t.b.forEach(b => { path(g, rect((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.atan2(b[3] - b[1], b[2] - b[0]), Math.hypot(b[2] - b[0], b[3] - b[1]) + 9, TH + 5), 1); g.fill(); })); g.shadowBlur = 0; g.shadowColor = 'transparent';
   // Cắt theo ranh sa bàn
-  const site = spline(SITE, true, 5); g.globalCompositeOperation = 'destination-in'; path(g, site, 1); g.fillStyle = '#000'; g.fill(); path(g, site, 1); g.globalCompositeOperation = 'source-atop'; g.strokeStyle = '#eef2ea'; g.lineWidth = 3 * k; g.stroke(); g.globalCompositeOperation = 'source-over';
+  const site = spline(SITE, true, 5); g.globalCompositeOperation = 'destination-in'; g.shadowColor = '#000'; g.shadowBlur = 16 * k; path(g, site, 1); g.fillStyle = '#000'; g.fill(); g.shadowBlur = 0; g.shadowColor = 'transparent'; g.globalCompositeOperation = 'source-over';
   // Đèn đường ban đêm
   const nw = 1024, nk = nw / RW, [nc, n] = mkc(nw, Math.round(RH * nk)), np = (P, w, c, b) => { n.beginPath(); P.forEach((p, i) => n[i ? 'lineTo' : 'moveTo']((p[0] - RX) * nk, (p[1] - RY) * nk)); n.strokeStyle = c; n.lineWidth = w * nk; n.shadowColor = '#ff9a3c'; n.shadowBlur = b * nk; n.stroke(); }; n.fillStyle = '#000'; n.fillRect(0, 0, nw, nc.height); n.lineCap = 'round'; roads.forEach(([w, p]) => np(p, w * .7, w > 6 ? '#b8732c' : '#6e4218', 14)); np(hw, 12, '#b0702f', 18);
   NK.forEach(q => { const w = /pool|pond|yoga|splash|jap/.test(q[0]); n.fillStyle = n.shadowColor = w ? '#1f8fa8' : '#7a5a2a'; n.shadowBlur = 5 * nk; n.beginPath(); n.arc((q[1] - RX) * nk, (q[2] - RY) * nk, Math.min(q[3], q[4]) * .5 * nk, 0, 7); n.fill(); });
   const gm = mat(low, { map: tex(gc), roughness: .95, transparent: true, emissive: 0xffffff, emissiveMap: tex(nc), emissiveIntensity: 0 }); night.push([gm, 'emissiveIntensity', 0, .62]);
   const gp = new Mesh(new PlaneGeometry(RW, RH), gm); gp.rotation.x = -Math.PI / 2; gp.position.set(RX + RW / 2 - OX, 0, RY + RH / 2 - OY); gp.receiveShadow = true; S.add(gp);
-  // Thành sa bàn và nền xanh đậm quanh khu
-  { const p = site.map(v => [v[0] - OX, v[1] - OY]), G = new Geo(); G.ring(p, -7, 0, col('#e4ddcc')); G.ring(p, -20, -7, col('#6d6355')); const e = new Mesh(G.build(), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })); S.add(e); }
-  const sea = (a, b, c2, d2) => { const [c, x] = mkc(1024, 1024), q2 = x.createRadialGradient(512, 512, 60, 512, 512, 512); q2.addColorStop(0, a); q2.addColorStop(.22, b); q2.addColorStop(.55, c2); q2.addColorStop(1, d2); x.fillStyle = q2; x.fillRect(0, 0, 1024, 1024); // quầng sáng ôm theo ranh khu
-    x.save(); x.translate(512, 512); x.scale(1024 / 6000, 1024 / 6000); x.beginPath(); site.forEach((v, i) => x[i ? 'lineTo' : 'moveTo'](v[0] - OX, v[1] - OY)); x.closePath(); x.fillStyle = x.shadowColor = a; x.shadowBlur = 46; for (let i = 0; i < 3; i++) x.fill(); x.restore(); return tex(c); };
-  const sp = new PlaneGeometry(6000, 6000), sea1 = new Mesh(sp, new MeshBasicMaterial({ map: sea('#5fb6d6', '#2a7fae', '#14527f', '#0d3a62'), fog: false, toneMapped: false })), sea2 = new Mesh(sp, new MeshBasicMaterial({ map: sea('#3a5f9a', '#1b356a', '#0e1f47', '#0a1633'), fog: false, toneMapped: false, transparent: true, opacity: 0 })); [sea1, sea2].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.position.y = -20 + i * .6; S.add(m); }); sea2.renderOrder = -1; night.push([sea2.material, 'opacity', 0, 1]);
+  await nap(); await surround(S, D, low, night, hw, roads, inP, SITE, nap);
 
   await nap();
   /* 2. Nước */
@@ -141,7 +138,7 @@ export async function world(S, R, D, low, nap) {
   for (let i = 0; i < 65536; i++) song[i] = hgt(i & 255, i >> 8);
   for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const dx = lay(x - 1, y) - lay(x + 1, y), dy = lay(x, y - 1) - lay(x, y + 1), i = (y * 256 + x) * 4; im.data[i] = 128 + dx * 150; im.data[i + 1] = 128 + dy * 150; im.data[i + 2] = 235; im.data[i + 3] = 255; } wx.putImageData(im, 0, 0);
   const nt = tex(wc, 1, false); nt.repeat.set(1 / 75, 1 / 75);
-  const [bc, bx] = mkc(1024, Math.round(1024 * RH / RW)), bk = 1024 / RW, WC = { lake: ['#1c86a6', '#33b2bf', '#a3ebe0'], canal: ['#1f8fa8', '#3cb8bf', '#a3ebe0'], sanho: ['#1f8f97', '#3fb9b0', '#a8ead8'], river: ['#24867f', '#43a591', '#8fcfae'], lagoon: ['#0f9fbf', '#2cc9d4', '#aef3ea'] };
+  const [bc, bx] = mkc(1024, Math.round(1024 * RH / RW)), bk = 1024 / RW, WC = { lake: ['#1d6480', '#2f8696', '#8fc4bd'], canal: ['#246f83', '#38909a', '#8fc4bd'], sanho: ['#25727a', '#3b9190', '#93c6b8'], river: ['#3a6f66', '#517f6f', '#87a88d'], lagoon: ['#1787a3', '#2fadba', '#a4ddd6'] };
   water.forEach(([n2, p]) => { const pp2 = () => { bx.beginPath(); p.forEach((v, i) => bx[i ? 'lineTo' : 'moveTo']((v[0] - RX) * bk, (v[1] - RY) * bk)); bx.closePath(); }; bx.save(); bx.lineJoin = 'round'; pp2(); bx.fillStyle = WC[n2][0]; bx.lineWidth = 4; bx.strokeStyle = WC[n2][2]; bx.stroke(); bx.fill(); bx.clip(); const m = n2 === 'lagoon' ? 34 : 18; for (let i = 0; i < 9; i++) { bx.globalAlpha = .16; bx.strokeStyle = WC[n2][i < 5 ? 1 : 2]; bx.lineWidth = m * (1 - i / 9.5) * 2 * bk; pp2(); bx.stroke(); } bx.restore(); });
   const bt = tex(bc); bt.repeat.set(1 / RW, 1 / RH); bt.offset.set((OX - RX) / RW, 1 - (OY - RY) / RH);
   const wm = (c) => { const m = mat(low, { color: c, map: bt, roughness: .1, metalness: .1, normalMap: nt, envMapIntensity: 1 }); if (!low) m.normalScale.set(.13, .13); return m; }, wo = wm(0xffffff), wa = { lake: wo, canal: wo, sanho: wo, river: wo, lagoon: wo }; wo.emissive = new Color(0xb06a8c); night.push(...(low ? [] : [[wo, 'envMapIntensity', .9, 2.4]]), [wo, 'emissiveIntensity', 0, .05]);
@@ -159,9 +156,9 @@ export async function world(S, R, D, low, nap) {
   await nap();
   /* 4. Cây */
   const tint = (ge, c, c2) => { const p = ge.attributes.position, a = new Color(c), b = new Color(c2 || c), out = []; ge.computeBoundingBox(); const y0 = ge.boundingBox.min.y, y1 = ge.boundingBox.max.y; for (let i = 0; i < p.count; i++) { const q = a.clone().lerp(b, (p.getY(i) - y0) / (y1 - y0 || 1)); out.push(q.r, q.g, q.b); } ge.setAttribute('color', new Float32BufferAttribute(out, 3)); return ge.index ? ge.toNonIndexed() : ge; };
-  const dt = low ? 0 : 1, blob = (r, x, y, z) => { const q = new IcosahedronGeometry(r, dt); const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const h = Math.sin(p.getX(i) * 9 + p.getZ(i) * 7) * .09 + 1; p.setXYZ(i, p.getX(i) * h + x, p.getY(i) * .85 * h + y, p.getZ(i) * h + z); } return tint(q, '#234d22', '#7fb043'); };
+  const dt = low ? 0 : 1, blob = (r, x, y, z) => { const q = new IcosahedronGeometry(r, dt); const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const h = Math.sin(p.getX(i) * 9 + p.getZ(i) * 7) * .09 + 1; p.setXYZ(i, p.getX(i) * h + x, p.getY(i) * .85 * h + y, p.getZ(i) * h + z); } return tint(q, '#1d351c', '#6c8a45'); };
   const tree = mergeGeometries(low ? [tint(new CylinderGeometry(.12, .2, 1.3, 3, 1, true).translate(0, .6, 0), '#6b5540'), blob(1.5, 0, 2, 0)] : [tint(new CylinderGeometry(.12, .2, 1.3, 5).translate(0, .6, 0), '#6b5540'), blob(1.15, 0, 2.2, 0), blob(.85, .7, 1.75, .35), blob(.8, -.55, 1.8, -.5)]); tree.computeVertexNormals();
-  const fr = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, c = Math.cos(a), s = Math.sin(a), q = new BufferGeometry(), w = .28; q.setAttribute('position', new Float32BufferAttribute([0, 3.9, 0, c * 1.1 - s * w, 4.15, s * 1.1 + c * w, c * 1.1 + s * w, 4.15, s * 1.1 - c * w, c * 1.1 - s * w, 4.15, s * 1.1 + c * w, c * 2, 3.3, s * 2, c * 1.1 + s * w, 4.15, s * 1.1 - c * w], 3)); q.setAttribute('uv', new Float32BufferAttribute(new Array(12).fill(0), 2)); q.computeVertexNormals(); fr.push(tint(q, '#3f7a31', '#86b84c')); }
+  const fr = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, c = Math.cos(a), s = Math.sin(a), q = new BufferGeometry(), w = .28; q.setAttribute('position', new Float32BufferAttribute([0, 3.9, 0, c * 1.1 - s * w, 4.15, s * 1.1 + c * w, c * 1.1 + s * w, 4.15, s * 1.1 - c * w, c * 1.1 - s * w, 4.15, s * 1.1 + c * w, c * 2, 3.3, s * 2, c * 1.1 + s * w, 4.15, s * 1.1 - c * w], 3)); q.setAttribute('uv', new Float32BufferAttribute(new Array(12).fill(0), 2)); q.computeVertexNormals(); fr.push(tint(q, '#3a6330', '#7f9d50')); }
   const palm = mergeGeometries([tint(new CylinderGeometry(.11, .19, 4, 5).translate(0, 2, 0), '#8a745a'), ...fr]);
   const tp = [], pp = [], add = (x, y, s) => { if (free(x, y)) tp.push([x, y, s]); }, along = (P, off, step, fn) => { let acc = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!l) continue; for (acc += l; acc >= step; acc -= step) { const t = 1 - (acc - step) / l, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; fn(a[0] + (b[0] - a[0]) * t + nx * off, a[1] + (b[1] - a[1]) * t + ny * off, Math.atan2(b[1] - a[1], b[0] - a[0])); } } };
   const q = low ? 1.7 : 1;
@@ -176,7 +173,7 @@ export async function world(S, R, D, low, nap) {
 scat(bare, .006);
   const o3 = new Object3D(), cT = new Color(), inst = (ge, m, L, fn) => { const I = new InstancedMesh(ge, m, L.length); L.forEach((v, i) => { fn(v, i, I); o3.updateMatrix(); I.setMatrixAt(i, o3.matrix); }); I.castShadow = true; I.receiveShadow = !low; S.add(I); return I; };
   const vm = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), vt = new MeshLambertMaterial({ vertexColors: true });
-  const put = (v, i, I) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, rnd() * 6.28, 0); o3.scale.setScalar(v[2] * 1.25); rnd() < .035 && !v[3] ? I.setColorAt(i, cT.set(['#ff9fb4', '#ffb463', '#ff8f7a'][rnd() * 3 | 0]).multiplyScalar(1.5)) : I.setColorAt(i, cT.setHSL(.22 + rnd() * .1, .3 + rnd() * .3, .74 + rnd() * .24)); };
+  const put = (v, i, I) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, rnd() * 6.28, 0); o3.scale.setScalar(v[2] * 1.25); I.setColorAt(i, cT.setHSL(.17 + rnd() * .13, .16 + rnd() * .26, .62 + rnd() * .32)); };
   const nk0 = noikhu(NK, Geo, OX, OY, low); nk0.meshes.forEach(m => S.add(m)); night.push(...nk0.night); nk0.palms.forEach(([x, z, s]) => { if (!low || rnd() < .6) pp.push([x + OX, z + OY, s]); });
   inst(tree, vt, tp, put); inst(palm, vm, pp, put);
 
@@ -227,13 +224,12 @@ scat(bare, .006);
   // Mây khối ban ngày; vệt mây hồng lúc hoàng hôn (theo ảnh hồ Ngọc Trai)
   const sky = (st, day) => { const [c, x] = mkc(2048, 1024), q2 = x.createLinearGradient(0, 0, 0, 1024); st.forEach(([a, b]) => q2.addColorStop(a, b)); x.fillStyle = q2; x.fillRect(0, 0, 2048, 1024);
     const puff = (X2, Y2, r, sy, co, al) => { x.save(); x.translate(X2, Y2); x.scale(1, sy); const z = x.createRadialGradient(0, 0, 0, 0, 0, r); z.addColorStop(0, `rgba(${co},${al})`); z.addColorStop(1, `rgba(${co},0)`); x.fillStyle = z; x.fillRect(-r, -r, 2 * r, 2 * r); x.restore(); };
-    const glow = (X2, Y2, r, a) => puff(X2, Y2, r, .7, day ? '255,244,214' : '255,170,90', a); glow(600, day ? 380 : 505, 420, day ? .55 : .8);
+    const glow = (X2, Y2, r, a) => puff(X2, Y2, r, .7, day ? '255,244,214' : '255,170,90', a); glow(600, day ? 380 : 505, 420, day ? .5 : .45);
     if (day) for (let i = 0; i < 44; i++) { const cx = rnd() * 2048, cy = 395 + rnd() * 88, k3 = .35 + (490 - cy) / 130; for (let j = 0; j < 16; j++) { const u = rnd() - .5; puff(cx + u * 150 * k3, cy - (1 - u * u * 4) * rnd() * 26 * k3, (9 + rnd() * 17) * k3, .75, '255,255,255', .3); } puff(cx, cy + 5 * k3, 62 * k3, .16, '150,172,196', .22); }
-    else for (let i = 0; i < 70; i++) { const cx = rnd() * 2048, cy = 300 + rnd() * 190; for (let j = 0; j < 7; j++) puff(cx + (rnd() - .5) * 260, cy + (rnd() - .5) * 16, 60 + rnd() * 90, .13, ['255,140,130', '255,176,120', '236,110,140', '150,96,150'][rnd() * 4 | 0], .2); }
+    else for (let i = 0; i < 70; i++) { const cx = rnd() * 2048, cy = 300 + rnd() * 190; for (let j = 0; j < 7; j++) puff(cx + (rnd() - .5) * 260, cy + (rnd() - .5) * 16, 60 + rnd() * 90, .13, ['120,130,175', '170,140,160', '90,105,155', '210,160,140'][rnd() * 4 | 0], .1); }
     return tex(c); };
-  const sg = new SphereGeometry(4200, 32, 24), s1 = new Mesh(sg, new MeshBasicMaterial({ map: sky([[0, '#1f66b4'], [.34, '#3f8fd6'], [.43, '#7fbbea'], [.485, '#d6e8f2'], [.5, '#f3ead8'], [1, '#b9c7a6']], 1), side: BackSide, fog: false, toneMapped: false, depthWrite: false })), s2 = new Mesh(sg, new MeshBasicMaterial({ map: sky([[0, '#121b45'], [.27, '#2f3677'], [.38, '#77508f'], [.45, '#d9718a'], [.49, '#ffb074'], [.503, '#7a5a72'], [1, '#1c2234']]), side: BackSide, fog: false, toneMapped: false, transparent: true, opacity: 0, depthWrite: false })); const vis = a => new Mesh(sg, new MeshBasicMaterial({ map: a, side: BackSide, fog: false, toneMapped: false, depthWrite: false, transparent: true }));
-  const gsky = st => { const [c, x] = mkc(16, 1024), q2 = x.createLinearGradient(0, 0, 0, 1024); st.forEach(([a, b]) => q2.addColorStop(a, b)); x.fillStyle = q2; x.fillRect(0, 0, 16, 1024); return tex(c); };
-  s1.renderOrder = -2; s2.renderOrder = -1; const n1 = vis(gsky([[0, '#0b335a'], [.36, '#1d6aa0'], [.46, '#5aa9d3'], [.497, '#bfe0ee'], [.505, '#0d3a62'], [1, '#0d3a62']])); n1.renderOrder = -2; s2.renderOrder = -1; S.add(n1, s2); night.push([s2.material, 'opacity', 0, 1]);
+  const sg = new SphereGeometry(4200, 32, 24), s1 = new Mesh(sg, new MeshBasicMaterial({ map: sky([[0, '#1f66b4'], [.34, '#3f8fd6'], [.43, '#7fbbea'], [.485, '#d6e8f2'], [.5, '#f3ead8'], [1, '#b9c7a6']], 1), side: BackSide, fog: false, toneMapped: false, depthWrite: false })), s2 = new Mesh(sg, new MeshBasicMaterial({ map: sky([[0, '#0a1230'], [.25, '#14234c'], [.4, '#16254e'], [.455, '#243566'], [.482, '#4d5682'], [.499, '#bd8870'], [.506, '#46506f'], [1, '#141d38']]), side: BackSide, fog: false, toneMapped: false, transparent: true, opacity: 0, depthWrite: false }));
+  s1.renderOrder = -2; s2.renderOrder = -1; S.add(s1, s2); night.push([s2.material, 'opacity', 0, 1]);
   const es = new Scene(); es.add(new Mesh(sg, s1.material)); const pm = new PMREMGenerator(R); const e1 = pm.fromScene(es, 0, 1, 9000).texture, es2 = new Scene(), mm = new MeshBasicMaterial({ map: s2.material.map, side: BackSide }); es2.add(new Mesh(sg, mm)); const e2 = pm.fromScene(es2, 0, 1, 9000).texture; pm.dispose(); S.environment = e1;
   const [hc, hx] = mkc(128, 128), hg2 = hx.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 'rgba(255,190,80,.95)'], [.45, 'rgba(255,170,60,.5)'], [1, 'rgba(255,150,40,0)']].forEach(v => hg2.addColorStop(...v)); hx.fillStyle = hg2; hx.fillRect(0, 0, 128, 128);
   return { night, halo: tex(hc), e1, e2, water: nt, trees: tp.length + pp.length };
