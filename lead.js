@@ -28,7 +28,7 @@
         form.reset();
         say("Đã nhận thông tin. Em sẽ gọi lại cho Anh/Chị trong thời gian sớm nhất.", "ok");
       }).catch(function () {
-        say('Chưa gửi được. Anh/Chị nhắn Zalo giúp em: <a href="https://zalo.me/0929599292" target="_blank" rel="noopener">0929 599 292</a>.', "err");
+        say('Chưa gửi được. Anh/Chị nhắn Zalo giúp em: <a href="https://zaloapp.com/qr/p/6llb0mqdgtsx" target="_blank" rel="noopener">0929 599 292</a>.', "err");
       }).finally(function () { btn.disabled = false; });
     });
   });
@@ -118,4 +118,50 @@
   window.addEventListener("resize", soon);
   window.addEventListener("load", place);
   place();
+})();
+
+/* Nút Zalo. Link zalo.me/<số điện thoại> báo "Trang này không tìm thấy", nên dùng link lấy từ mã QR Zalo của Quân.
+   - Android: mở thẳng link trong nút. - iPhone, iPad: gọi app bằng zalo://. - Máy tính: hiện mã QR để quét.
+   Lần nào bấm cũng để sẵn khung nhỏ trên web: Zalo không mở thì khách vẫn sao chép số, gọi hoặc nhắn SMS được.
+   Đổi tài khoản Zalo: thay mã trong mọi link zaloapp.com/qr/p/, biến MA dưới đây và ảnh zalo-qr.webp. */
+(function () {
+  var MA = "6llb0mqdgtsx", ua = navigator.userAgent, box = null, back = null;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var may = !ios && !/Android|Mobile/i.test(ua);
+  var CSS = ".zl-box { position: fixed; z-index: 60; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translateX(-50%); box-sizing: border-box; width: min(400px, calc(100vw - 28px)); padding: 18px; background: #fff; color: #0E2230; border-radius: 18px; box-shadow: 0 18px 50px -10px rgba(0, 0, 0, .5); font: 500 .95rem/1.45 var(--f-body, system-ui, sans-serif) } .zl-box[hidden] { display: none } .zl-box b { display: block; font-size: 1.08rem; padding-right: 40px } .zl-box p { margin: .35rem 0 .6rem; color: #46535E } .zl-so { display: block; font-size: 1.5rem; letter-spacing: .02em; user-select: all; -webkit-user-select: all } .zl-row { display: flex; gap: 8px; margin-top: .8rem } .zl-row > * { flex: 1 1 0; display: grid; place-items: center; min-height: 46px; padding: 0 6px; border: 0; border-radius: 12px; background: #EAF1F6; color: #0E2230; font-family: inherit; font-weight: 700; font-size: .9rem; line-height: 1.15; text-align: center; text-decoration: none; cursor: pointer } .zl-row .zl-copy { background: #0068FF; color: #fff; flex-grow: 1.25 } .zl-x { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; background: none; color: #46535E; font: 400 1.7rem/1 system-ui; cursor: pointer } .zl-box :focus-visible { outline: 3px solid #0E2230; outline-offset: 2px } .zl-qr { display: grid; grid-template-columns: 132px 1fr; gap: 16px; align-items: center } .zl-qr img { width: 132px; height: 132px; display: block; border-radius: 8px }";
+  function build() {
+    var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+    box = document.createElement("div");
+    box.className = "zl-box"; box.hidden = true;
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Liên hệ qua Zalo");
+    var so = '<strong class="zl-so">0929 599 292</strong>';
+    box.innerHTML = '<button type="button" class="zl-x" aria-label="Đóng">×</button>' + (may
+      ? '<div class="zl-qr"><img src="/zalo-qr.webp" width="132" height="132" alt="Mã QR Zalo của Nguyễn Quân"><div><b>Nhắn Zalo cho Quân</b><p>Mở app Zalo trên điện thoại rồi quét mã này.</p>' + so + '</div></div>'
+      : '<b>Zalo không mở được?</b><p>Anh/Chị sao chép số, mở app Zalo rồi dán vào ô tìm kiếm, hoặc gọi trực tiếp cho em.</p>' + so) +
+      '<div class="zl-row"><button type="button" class="zl-copy">Sao chép số</button>' + (may
+      ? '<a href="zalo://conversation?phone=0929599292">Mở Zalo trên máy</a>'
+      : '<a href="tel:0929599292">Gọi điện</a><a href="sms:0929599292">SMS</a>') + '</div>';
+    document.body.appendChild(box);
+    var copy = box.querySelector(".zl-copy");
+    copy.addEventListener("click", function () {
+      function ok() { copy.textContent = "Đã sao chép"; }
+      function old() {
+        var t = document.createElement("textarea"), y = false; t.value = "0929599292"; t.style.cssText = "position:fixed;opacity:0";
+        box.appendChild(t); t.select(); try { y = document.execCommand("copy"); } catch (e) {} t.remove();
+        if (y) ok(); else copy.textContent = "Nhấn giữ số để chép";
+      }
+      if (navigator.clipboard) navigator.clipboard.writeText("0929599292").then(ok, old); else old();
+    });
+    box.querySelector(".zl-x").addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) close(); });
+  }
+  function close() { box.hidden = true; if (back) back.focus({ preventScroll: true }); }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="zaloapp.com/qr/"]');
+    if (!a) return;
+    if (may) e.preventDefault();
+    else if (ios) { e.preventDefault(); location.href = "zalo://qr/p/" + MA; }
+    if (!box) build();
+    back = a; box.querySelector(".zl-copy").textContent = "Sao chép số"; box.hidden = false;
+  });
 })();
