@@ -119,3 +119,38 @@
   window.addEventListener("load", place);
   place();
 })();
+
+/* Đường dự phòng cho Zalo: trang zalo.me có lúc báo "không tìm thấy". Vẫn mở Zalo như thường,
+   đồng thời để sẵn khung nhỏ trên web: khách quay lại là thấy số để sao chép, gọi hoặc nhắn SMS. */
+(function () {
+  var box = null, back = null;
+  function build() {
+    box = document.createElement("div");
+    box.className = "zl-box"; box.hidden = true;
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Liên hệ khi Zalo không mở được");
+    box.innerHTML = '<button type="button" class="zl-x" aria-label="Đóng">×</button>' +
+      '<b>Zalo không mở được?</b><p>Anh/Chị sao chép số, mở app Zalo rồi dán vào ô tìm kiếm, hoặc gọi trực tiếp cho em.</p>' +
+      '<strong class="zl-so">0929 599 292</strong><div class="zl-row"><button type="button" class="zl-copy">Sao chép số</button>' +
+      '<a href="tel:0929599292">Gọi điện</a><a href="sms:0929599292">SMS</a></div>';
+    document.body.appendChild(box);
+    var copy = box.querySelector(".zl-copy");
+    copy.addEventListener("click", function () {
+      function ok() { copy.textContent = "Đã sao chép"; }
+      function old() {
+        var t = document.createElement("textarea"), y = false; t.value = "0929599292"; t.style.cssText = "position:fixed;opacity:0";
+        box.appendChild(t); t.select(); try { y = document.execCommand("copy"); } catch (e) {} t.remove();
+        if (y) ok(); else copy.textContent = "Nhấn giữ số để chép";
+      }
+      if (navigator.clipboard) navigator.clipboard.writeText("0929599292").then(ok, old); else old();
+    });
+    box.querySelector(".zl-x").addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) close(); });
+  }
+  function close() { box.hidden = true; if (back) back.focus({ preventScroll: true }); }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="zalo.me/"]');
+    if (!a) return;
+    if (!box) build();
+    back = a; box.querySelector(".zl-copy").textContent = "Sao chép số"; box.hidden = false;
+  });
+})();
