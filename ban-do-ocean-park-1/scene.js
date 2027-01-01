@@ -88,6 +88,47 @@ const spline = (P, closed = true, k = 6) => { const o = [], n = P.length; for (l
 
 const HEAVY = ['roughness', 'metalness', 'roughnessMap', 'normalMap', 'envMapIntensity'];
 export const mat = (low, p) => { if (!low) return new MeshStandardMaterial(p); const q = { ...p }; HEAVY.forEach(k => delete q[k]); return new MeshLambertMaterial(q); };
+/* Nhà xe nổi 5 tầng, dựng theo ảnh thật: lan can từng tầng một màu, tháp dốc xoắn ở góc, xe đỗ bên trong.
+   The Ocean View và S2 có bể bơi mái kính trên nóc; S1 có chỗ đỗ xe trên nóc. p: 4 góc, cạnh đầu là cạnh dài */
+export function nhaxe(low) {
+  const V = new Geo(), IN = new Geo(), N = new Geo(), K = new Geo(), W3 = col('#f4f2ea'), FH = 1.75, T = 5, H = FH * T;
+  const carc = ['#f4f4f2', '#2b2f33', '#a8adb0', '#b23a32', '#2f5f93', '#e8e6df'].map(col);
+  const add = (p, nm) => {
+    const s1 = nm.includes('S1'), a = Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), L = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), D = Math.hypot(p[3][0] - p[0][0], p[3][1] - p[0][1]), cx = (p[0][0] + p[2][0]) / 2, cz = (p[0][1] + p[2][1]) / 2, c = Math.cos(a), s = Math.sin(a), P = (u, v) => [cx + u * c - v * s, cz + u * s + v * c];
+    const bands = ['#1f5f4c', '#2f9a5b', '#54b04f', '#a4cf3f', '#f4b62c'], bo = (k, r) => { const l = L / 2 - k, d = D / 2 - k, o = [], n = low ? 3 : 5; [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].forEach(([x, y, q]) => { for (let i = 0; i <= n; i++) { const t = (q + i / n) * Math.PI / 2; o.push(P(x * (l - r) + Math.cos(t) * r, y * (d - r) + Math.sin(t) * r)); } }); return o; };
+    const o1 = bo(0, 3), o2 = bo(1.1, 2.2), pk = (G, u, v, x, z, y0, y1, k, t) => box(G, G, P(u, v)[0], P(u, v)[1], a, x, z, y0, y1, k, t || k), flat = (G, u, v, x, z, y, k) => G.cap(rect(...P(u, v), a, x, z), y, k);
+    for (let i = 0; i < T; i++) { const y = i * FH; if (i) V.cap(o1, y + .1, W3); IN.ring(o2, y, y + FH, [1, 1, 1]); V.ring(o1, y + (i ? .05 : 0), y + .9, col(bands[i])); V.ring(o1, y + .9, y + 1.02, W3); }
+    // Cột và xe lộ ra giữa các dải lan can
+    const ed = (n, fn) => { for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5; fn(t * (L - 6), D / 2, 0); fn(t * (L - 6), -D / 2, 0); } const m = Math.max(2, Math.round(n * D / L)); for (let i = 0; i < m; i++) { const t = (i + .5) / m - .5; fn(L / 2, t * (D - 6), 1); fn(-L / 2, t * (D - 6), 1); } };
+    ed(Math.round(L / 4.2), (u, v) => { const k = (q, e) => q - Math.sign(q) * (Math.abs(Math.abs(q) - e) < .01 ? .35 : 0); pk(V, k(u, L / 2), k(v, D / 2), .5, .5, 0, H, W3); });
+    for (let i = 1; i < T; i++) ed(Math.round(L / (low ? 4.4 : 2.3)), (u, v, q) => { if (rnd() < .3) return; const e = q ? [u - Math.sign(u) * .95, v] : [u, v - Math.sign(v) * .95]; pk(K, e[0], e[1], q ? 1 : 1.7, q ? 1.7 : 1, i * FH + .55, i * FH + 1.45, carc[rnd() * 6 | 0]); });
+    // Mái
+    V.ring(o1, H, H + .55, col(bands[4])); V.cap(bo(.25, 2.8), H + .3, s1 ? col('#8fcf78') : col('#d9d5ca'));
+    const ramp = [L / 2 - 1.5, -D / 2 + 1.5], el = (u, v, r) => Array.from({ length: low ? 14 : 22 }, (_, i) => P(u + Math.cos(i / (low ? 14 : 22) * 6.283) * r, v + Math.sin(i / (low ? 14 : 22) * 6.283) * r));
+    if (s1) { const bay = (v, n, w) => { flat(V, -1, v, w, 3.3, H + .36, col('#5fae4b')); for (let i = 0; i <= n; i++) flat(V, -1 - w / 2 + i * w / n, v, .2, 3.1, H + .42, W3); for (let i = 0; i < n; i++) if (rnd() < .55) pk(K, -1 - w / 2 + (i + .5) * w / n, v, .95, 1.9, H + .42, H + 1.2, carc[rnd() * 6 | 0]); }, n = Math.round((L - 7) / 1.5); [-D / 2 + 2.4, -D * .14, D * .14, D / 2 - 2.4].forEach((v, i) => bay(v, i % 3 ? n - 3 : n, (i % 3 ? n - 3 : n) * 1.5)); pk(V, L / 2 - 2.2, 1, 2.6, D * .42, H + .3, H + 2.6, W3, col('#7fa7cf')); }
+    else {
+      // Tháp dốc xoắn cho xe lên xuống
+      for (let i = 0; i < T; i++) { const r = el(...ramp, 4.6), y = i * FH; V.ring(r, y, y + .95, col(bands[i])); IN.ring(el(...ramp, 3.9), y + .95, y + FH, [1, 1, 1]); V.cap(r, y + .5, W3); } V.ring(el(...ramp, 4.6), H, H + .7, col(bands[4])); V.cap(el(...ramp, 4.6), H + .35, col('#cfc9bb')); V.ring(el(...ramp, 1.5), H + .35, H + .9, W3); V.cap(el(...ramp, 1.5), H + .9, col('#8f958f'));
+      // Bể bơi trong nhà mái kính cong, vườn và sân chơi trên mái
+      const bl = L * .62, bw = D * .46, u0 = -L * .06, v0 = -D * .1, n = low ? 8 : 14, r = bw / 2; pk(V, u0, v0, bl, bw, H + .3, H + 1.9, W3); N.cap(rect(...P(u0, v0), a, bl * .86, bw * .6), H + 1.95, [.35, .85, .95]);
+      for (let i = 0; i < n; i++) { const t0 = Math.PI * i / n, t1 = Math.PI * (i + 1) / n, pt = (t, e) => { const q = P(u0 + e * bl / 2, v0 + Math.cos(t) * r); return [q[0], H + 1.9 + Math.sin(t) * r * .62, q[1]]; }, m = (t0 + t1) / 2, nn = [-s * Math.cos(m), Math.sin(m), c * Math.cos(m)]; N.quad(pt(t0, -1), pt(t0, 1), pt(t1, 1), pt(t1, -1), nn, new Array(8).fill(0), i % 2 ? [.42, .8, .84] : [.33, .7, .76]); }
+      for (const e of [-1, 1]) { const q = []; for (let i = 0; i <= n; i++) { const t = Math.PI * i / n, z = P(u0 + e * bl / 2, v0 + Math.cos(t) * r); q.push([z[0], H + 1.9 + Math.sin(t) * r * .62, z[1]]); } const m = P(u0 + e * bl / 2, v0); for (let i = 0; i < n; i++) N.quad([m[0], H + 1.9, m[1]], q[i], q[i + 1], q[i + 1], [e * c, 0, e * s], new Array(8).fill(0), [.5, .8, .84]); }
+      for (let i = 0; i <= 7; i++) { const u = u0 + (i / 7 - .5) * bl; for (let j = 0; j < n; j++) { const t0 = Math.PI * j / n, t1 = Math.PI * (j + 1) / n, g = (t, k) => { const q = P(u + k, v0 + Math.cos(t) * (r + .12)); return [q[0], H + 1.95 + Math.sin(t) * (r + .12) * .62, q[1]]; }; V.quad(g(t0, -.16), g(t0, .16), g(t1, .16), g(t1, -.16), [0, 1, 0], new Array(8).fill(0), W3); } }
+      flat(V, u0 - 1, D * .32, L * .72, D * .24, H + .36, col('#62a84a')); [['#e8503a', -.3], ['#ffd23f', -.12], ['#3fa3d8', .08], ['#f58fae', .24]].forEach(([k, u]) => { pk(V, u * L, D * .32, 1.5, 1.5, H + .4, H + 1.5, col(k)); }); pk(V, L * .36, D * .28, L * .14, D * .26, H + .3, H + 2, W3);
+    }
+    // Biển chữ P
+    const sg = s1 ? [-L / 2 + 2, D / 2 - .4] : [-L / 2 + 3.2, D / 2 - .2]; pk(V, sg[0], sg[1], .5, .5, H, H + 2, col('#d8dbe0')); bien.push([...P(...sg), H + 4.4, a]);
+  };
+  const bien = [], night = [];
+  return { add, night, build() {
+    const vm = mat(low, { vertexColors: true, roughness: .75, side: DoubleSide }), im = mat(low, { color: 0x2f3a3d, roughness: .9, side: DoubleSide, emissive: 0xffdf9e, emissiveIntensity: 0 }), nm = mat(low, { vertexColors: true, roughness: .12, metalness: .25, side: DoubleSide, emissive: 0x2fb6c9, emissiveIntensity: 0 }), km = mat(low, { vertexColors: true, roughness: .35 });
+    const [pc, px] = mkc(128, 128); px.fillStyle = '#1463c8'; px.beginPath(); px.roundRect(2, 2, 124, 124, 22); px.fill(); px.lineWidth = 7; px.strokeStyle = '#fff'; px.stroke(); px.fillStyle = '#fff'; px.font = '800 92px Arial, sans-serif'; px.textAlign = 'center'; px.textBaseline = 'middle'; px.fillText('P', 66, 69);
+    const sm = new MeshBasicMaterial({ map: tex(pc), transparent: true, side: DoubleSide, toneMapped: false }); night.push([im, 'emissiveIntensity', 0, .8], [nm, 'emissiveIntensity', 0, .55]);
+    const o = [[V, vm], [IN, im], [N, nm], [K, km]].map(([g, m]) => { const e = new Mesh(g.build(), m); e.castShadow = g !== IN; e.receiveShadow = true; return e; });
+    for (const [x, z, y, a] of bien) for (const r of [0, Math.PI]) { const e = new Mesh(new PlaneGeometry(5, 5), sm); sm.side = 0; e.position.set(x, y, z); e.rotation.y = -a + r; o.push(e); }
+    return o;
+  } };
+}
 export async function world(S, R, D, low, nap) {
   const E = D.env, water = E.water.map(([k, p]) => [k, spline(p)]), roads = E.roads.map(([w, p]) => [w, spline(p, false)]).sort((a, b) => a[0] - b[0]), hw = spline(E.hw, false);
   const night = []; // [đối tượng, thuộc tính, ngày, đêm]
@@ -189,16 +230,17 @@ scat(bare, .006);
   await nap();
   /* 6. Công trình riêng */
   const gen = facade(['#f3efe6', '#cfc8ba', '#4f6473', '#f3efe6']), F = new Geo(), V = new Geo(), GL = new Geo(), w3 = [1, 1, 1], L2 = P => P.map(p => [p[0] - OX, p[1] - OY]), ins = (P, d) => { const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]); return P.map(p => { const l = Math.hypot(p[0] - c[0], p[1] - c[1]); return [c[0] + (p[0] - c[0]) * (1 - d / l), c[1] + (p[1] - c[1]) * (1 - d / l)]; }); };
-  let vault = [];
+  const vault = [], xe = nhaxe(low);
   E.bl.forEach(([nm, ty, fl, P]) => { const p = L2(P), H = fl * FL * 1.15;
     if (ty === 'school' || ty === 'uni') { const rc = ty === 'uni' ? col('#b9bcbb') : [col('#e07b3a'), col('#4a7fb5'), col('#d9d4c8')][nm.length % 3], c = p.reduce((a, v) => [a[0] + v[0] / 4, a[1] + v[1] / 4], [0, 0]); p.forEach((a, i) => { if (i === 3 && ty === 'school') return; const b = p[(i + 1) % 4], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), an = Math.atan2(dz, dx), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, dl = Math.hypot(c[0] - mx, c[1] - mz), wd = Math.min(6.5, l * .3); box(F, V, mx + (c[0] - mx) / dl * 3.6, mz + (c[1] - mz) / dl * 3.6, an, l - 5, wd, 0, H, w3, rc); });
       if (nm === 'VinUni') { const iv = col('#f7f3ea'), gr = col('#cfd0cb'); [[17, 0, 11], [13, 11, 15], [9.5, 15, 23], [7, 23, 29], [4.6, 29, 34]].forEach(([w, a, b]) => { box(w > 9 ? F : V, V, c[0], c[1], .5, w, w, a, b, w > 9 ? w3 : iv, gr); box(V, V, c[0], c[1], .5, w + .8, w + .8, b - .5, b, iv, gr); }); vault.push(['cone', c[0], 39, c[1], 2.2, 10, '#f3ead6'], ['cone', c[0], 45.5, c[1], .7, 5, '#e0b04a']); } }
-    else if (ty === 'park') { const y = 1.5; for (let i = 0; i < 5; i++) { V.ring(ins(p, i % 2 ? .6 : 0), i * y, i * y + y, col(i % 2 ? '#3f5a4a' : ['#2f9a5b', '', '#8cc63e', '', '#ffc21f'][i])); } V.cap(p, 5 * y, col('#6fae4f')); const a = p[0], b = p[1], d = p[3], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = Math.hypot(d[0] - a[0], d[1] - a[1]); vault.push(['vault', (p[0][0] + p[2][0]) / 2, 5 * y, (p[0][1] + p[2][1]) / 2, l * .7, w * .5, -Math.atan2(b[1] - a[1], b[0] - a[0])]); }
+    else if (ty === 'park') xe.add(p, nm);
     else if (ty === 'office') { const mid = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], A1 = [p[0], mid(p[0], p[1], .5), mid(p[3], p[2], .5), p[3]], B1 = [mid(p[0], p[1], .56), p[1], p[2], mid(p[3], p[2], .56)]; [[A1, H], [B1, H * .8]].forEach(([q3, h]) => { GL.ring(q3, 0, h, w3, 12, 12); V.cap(q3, h, col('#8fa6b5')); GL.ring(ins(q3, 1.6), h, h + 3.5, w3, 12, 12); V.cap(ins(q3, 1.6), h + 3.5, col('#b9cbd6')); }); }
     else if (ty === 'mall') { V.ring(p, 0, H * .72, col('#f6f3ec')); GL.ring(ins(p, 2.5), H * .72, H, w3); V.cap(p, H * .72, col('#dcd8cd')); V.cap(ins(p, 2.5), H, col('#e9ecec')); vault.push(['vault', (p[0][0] + p[2][0]) / 2, H, (p[0][1] + p[2][1]) / 2, 50, 12, -.72]); }
     else { if (ty === 'shop' || ty === 'med') { const q3 = p, at = (u, w) => [0, 1].map(d => (q3[0][d] * (1 - u) + q3[1][d] * u) * (1 - w) + (q3[3][d] * (1 - u) + q3[2][d] * u) * w), an = Math.atan2(q3[1][1] - q3[0][1], q3[1][0] - q3[0][0]); for (let i = 0; i < 9; i++) { const c = at(.16 + (i % 3) * .34, .18 + (i / 3 | 0) * .32), g3 = i % 4 === 1; box(V, V, c[0], c[1], an, 6 + rnd() * 5, 4 + rnd() * 3, H, H + (g3 ? .5 : 1.8), col(g3 ? '#7fb35a' : '#e9e6de'), col(g3 ? '#7fb35a' : i % 3 ? '#4f86ad' : '#f3f1ea')); } } F.ring(p, 0, H); V.cap(p, H, col(ty === 'shop' ? '#a9b0b3' : '#d9d4c8')); } });
   const fm = mat(low, { map: gen.map, roughnessMap: gen.rough, roughness: 1, vertexColors: true, emissive: 0xffffff, emissiveMap: gen.dim, emissiveIntensity: 0 }), vv = mat(low, { vertexColors: true, roughness: .8 }), [pc, px] = mkc(128, 128), gl = mat(low, { map: (() => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { px.fillStyle = ['#3f78a6', '#2f6592', '#5590bb', '#285a86'][rnd() * 4 | 0]; px.fillRect(i * 16, j * 16, 16, 16); px.fillStyle = 'rgba(205,225,238,.5)'; px.fillRect(i * 16, j * 16, 16, 2); px.fillRect(i * 16, j * 16, 1.5, 16); } return tex(pc, 1); })(), roughness: .1, metalness: .5, emissive: 0xffffff, emissiveMap: (() => { const [a, b] = mkc(128, 128); b.fillStyle = '#0b1626'; b.fillRect(0, 0, 128, 128); for (let i = 0; i < 64; i++) if (rnd() < .3) { b.fillStyle = rnd() < .7 ? '#ffcf86' : '#cfe3ff'; b.fillRect(i % 8 * 16 + 2, (i >> 3) * 16 + 4, 12, 8); } return tex(a, 1); })(), emissiveIntensity: 0 }); night.push([fm, 'emissiveIntensity', 0, 1.2], [gl, 'emissiveIntensity', 0, .8]);
   [[F, fm], [V, vv], [GL, gl]].forEach(([a, m]) => { const e = new Mesh(a.build(), m); e.castShadow = e.receiveShadow = true; S.add(e); });
+  xe.build().forEach(e => S.add(e)); night.push(...xe.night);
   const vg = mat(low, { color: 0x66cfd0, roughness: .12, metalness: .3, side: DoubleSide });
   vault.forEach(v => { let e; if (v[0] === 'cone') { e = new Mesh(new ConeGeometry(v[4], v[5], 4), new MeshLambertMaterial({ color: v[6] })); e.position.set(v[1], v[2], v[3]); e.rotation.y = .5 + Math.PI / 4; } else { e = new Mesh(new CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI), vg); e.scale.set(v[5] * .35, v[4], v[5] / 2); e.rotation.set(0, v[6], Math.PI / 2, 'YXZ'); e.position.set(v[1], v[2], v[3]); } e.castShadow = true; S.add(e); });
 

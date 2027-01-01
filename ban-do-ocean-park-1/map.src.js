@@ -50,6 +50,7 @@ function wire() {
     const b = e.target.closest('[data-toa]'); if (b) { if ($('#amdlg').open) $('#amdlg').close(); e.preventDefault(); select(b.dataset.toa, true); if (b.closest('.belowmap')) $('#ban-do').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); return; }
     const v = e.target.closest('[data-goc]'); if (v && map) { map.view(v.dataset.goc, v.dataset.tu); const r = $('#stage').getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) $('#stage').scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); return; }
     const t = e.target.closest('[data-settype]'); if (t) { st.type = t.dataset.settype; update(); return; }
+    const xe = e.target.closest('[data-xe]'); if (xe) { openAm(+xe.dataset.xe); return; }
     const a = e.target.closest('[data-ask]'); if (a) { const g = document.querySelector('[name="ghi-chu"]'); if (g) g.value = 'Quan tâm tòa ' + D.by[a.dataset.ask].n + (rangeTxt() ? ', tầm tiền ' + rangeTxt() : '') + (st.type !== 'a' ? ', ' + TYPES[st.type] : ''); }
     if (e.target.closest('#pclose')) { st.sel = null; panel(); map && map.sync(); if (matchMedia('(max-width: 1000px)').matches) $('#stage').scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); }
   });
@@ -89,7 +90,7 @@ function panel() {
   const ul = a => '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
   const dv = m => Math.max(1, Math.round(m * 75 / 1000 / 20 * 60));
   const w = Object.entries(t.w).sort((a, b) => a[1] - b[1]).map(([n, m]) => `<li><span>${n}</span><b>${m <= 15 ? `${m} phút đi bộ` : `${dv(m)} phút đi xe`}</b></li>`).join('');
-  const own = t.p.a && t.p.a[1] === 'o';
+  const own = t.p.a && t.p.a[1] === 'o', xe = D.am.map((q, i) => [i, q.xe ? phut(t, q) : 1e9]).sort((a, b) => a[1] - b[1])[0];
   el.innerHTML = `<div class="ph1"><div><p class="eyebrow">${esc(z.n)}</p><h2>${esc(t.n)}</h2></div><button type="button" id="pclose" aria-label="Đóng">×</button></div>
   <p class="pmeta">${t.f} tầng${t.u ? ` · ${t.u.toLocaleString('vi-VN')} căn` : ''} · ${esc(z.h)}</p>
   ${t.ap ? '<p class="warn">Vị trí tòa này trên bản đồ là gần đúng: tài liệu em có chỉ rõ lô đất, chưa rõ tòa nào đứng trước, tòa nào đứng sau.</p>' : ''}
@@ -99,6 +100,7 @@ function panel() {
   ${t.eco ? `<p class="eco">Căn tầng cao ở mặt quay ra cao tốc có thể nhìn xa sang Ecopark, cách khoảng 3–4 km, đẹp nhất lúc lên đèn. Mặt này cũng gần tiếng xe hơn, nên mở cửa nghe thử khi xem căn. <button type="button" class="lk" data-goc="ecopark" data-tu="${t.k}">Xem thử hướng này về đêm</button></p>` : ''}
   <h3>Vì sao có giá này</h3><p>${esc(z.why)}</p>
   <div class="pc"><div class="pro"><h3>Ưu điểm</h3>${ul(z.pro)}</div><div class="con"><h3>Nhược điểm</h3>${ul(z.con)}</div></div>
+  <h3>Chỗ để ô tô</h3><p class="oto">${z.ham ? `<b>${z.ham} tầng hầm.</b>` : '<b>Em chưa có tài liệu ghi số tầng hầm.</b>'} Nhà xe nổi gần nhất: <button type="button" class="lk" data-xe="${xe[0]}">${esc(D.am[xe[0]].n)}</button>, khoảng ${xe[1]} phút đi bộ. ${z.ham === 1 ? 'Nhà có ô tô nên hỏi ban quản lý còn suất gửi tháng không, rồi mới đặt cọc.' : 'Suất gửi tháng và mức phí cần hỏi ban quản lý tại thời điểm mua.'}</p>
   <h3>Cư dân được dùng</h3>${ul(z.am)}
   <h3>Đi lại trong khu</h3><ul class="walk">${w}</ul><p class="tiny">Ước tính từ bản đồ: đi bộ 4,5 km/giờ, xe 20 km/giờ, chưa tính thời gian chờ thang máy và gửi xe.</p>
   <div class="pcta"><a class="btn btn-primary" href="#lien-he" data-ask="${t.k}">Hỏi căn tòa ${esc(t.n)}</a><a class="btn btn-ghost" href="${z.u}">Trang ${esc(z.n)}</a></div>`;
@@ -106,7 +108,8 @@ function panel() {
 }
 
 // Phút đi bộ ước tính: đường chim bay nhân 1,35, tỷ lệ 2,95 m mỗi đơn vị bản vẽ, 75 m mỗi phút
-const amWalk = q => D.t.map(t => [t, Math.max(1, Math.round(Math.hypot(t.c[0] - q.x, t.c[1] - q.y) * 2.95 * 1.35 / 75))]).sort((a, b) => a[1] - b[1]).slice(0, 4);
+const phut = (t, q) => Math.max(1, Math.round(Math.hypot(t.c[0] - q.x, t.c[1] - q.y) * 2.95 * 1.35 / 75));
+const amWalk = q => D.t.map(t => [t, phut(t, q)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
 let amI = 0, dlT = -999;
 function openAm(i) {
   amI = (i + D.am.length) % D.am.length; const q = D.am[amI], d = $('#amdlg');
@@ -141,12 +144,14 @@ async function build3d() {
   await nap();
   const ring = new Mesh(new RingGeometry(24, 28, 48), new MeshBasicMaterial({ color: 0xd64545, side: 2, transparent: true, opacity: .9 })); ring.rotation.x = -Math.PI / 2; ring.visible = false; S.add(ring);
   // Địa danh
-  const marks = [['Ecopark, cách 3–4 km', ECO[0], ECO[1], 74, 2], ['Hồ Ngọc Trai', 745, 735, 3, 1], ['Biển hồ nước mặn', 958, 650, 3, 1], ['Hồ San Hô', 262, 700], ['Vincom Mega Mall', 1060, 635, 9], ['VinUni', 580, 792, 42, 1], ['Cao tốc Hà Nội – Hải Phòng', 318, 840, 3, 2], ['Đại lộ 52m', 830, 448], ['Đường Lý Thánh Tông', 480, 318], ['TechnoPark', 438, 842, 66], ['The Ocean View', 510, 362, 9], ['Đại Tây Dương', 935, 485], ['Phòng khám Vinmec', 1000, 770, 6]].map(([n, x, y, h = 3, k = 0]) => { const e = document.createElement('span'); e.className = 'mk'; e.textContent = n; LB.appendChild(e); return { e, n, k, a: P(x, y, h) }; });
+  const marks = [['Ecopark, cách 3–4 km', ECO[0], ECO[1], 74, 2], ['Hồ Ngọc Trai', 745, 735, 3, 1], ['Biển hồ nước mặn', 958, 650, 3, 1], ['Hồ San Hô', 262, 700], ['Vincom Mega Mall', 1060, 635, 9], ['VinUni', 580, 792, 42, 1], ['Cao tốc Hà Nội – Hải Phòng', 318, 840, 3, 2], ['Đại lộ 52m', 830, 448], ['Đường Lý Thánh Tông', 480, 318], ['TechnoPark', 438, 842, 66], ['Đại Tây Dương', 935, 485], ['Phòng khám Vinmec', 1000, 770, 6]].map(([n, x, y, h = 3, k = 0]) => { const e = document.createElement('span'); e.className = 'mk'; e.textContent = n; LB.appendChild(e); return { e, n, k, a: P(x, y, h) }; });
 
   // Tiện ích: ảnh có tên, dây chỉ xuống vị trí. Vị trí đọc từ bản đồ tiện ích của dự án
   const AM = D.am.map((q, i) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'am'; e.tabIndex = -1; e.innerHTML = `<img src="ti/${q.k}-nho.webp" width="228" height="152" alt="" decoding="async"><span>${esc(q.n)}</span>`; e.onclick = () => openAm(i); LB.appendChild(e); return { e, q, a: P(q.x, q.y, q.h) }; });
   // Tên hạng mục nội khu, chỉ hiện ở chế độ Nội khu khi đã lại gần
-  const NK = D.env.nk.filter(q => q[6]).map(q => { const e = document.createElement('span'); e.className = 'nk nk-' + ({ ten: 's', bad: 's', bas: 's', foot: 's', gym: 's', pool: 'w', poolr: 'w', pond: 'w', splash: 'w', jap: 'g', yoga: 'g', play: 'k', gard: 'g', lawn: 'g', gazebo: 'g', petal: 'g', bbq: 'k' }[q[0]] || 'p'); e.textContent = q[6]; LB.appendChild(e); return { e, z: { s1: 'sap1', s2: 'sap2', bev: 'bev' }[q[7]] || q[7], a: P(q[1], q[2], { light: 13, clock: 15, eiffel: 13, parkf: 9 }[q[0]] || 3.5) }; });
+  const NK = D.env.nk.filter(q => q[6]).map(q => { const e = document.createElement('span'); e.className = 'nk nk-' + ({ ten: 's', bad: 's', bas: 's', foot: 's', gym: 's', pool: 'w', poolr: 'w', pond: 'w', splash: 'w', jap: 'g', yoga: 'g', play: 'k', gard: 'g', lawn: 'g', gazebo: 'g', petal: 'g', bbq: 'k' }[q[0]] || 'p'); e.textContent = q[6]; LB.appendChild(e); return { e, z: { s1: 'sap1', s2: 'sap2', bev: 'bev' }[q[7]] || q[7], a: P(q[1], q[2], { light: 13, clock: 15, eiffel: 13 }[q[0]] || 3.5) }; });
+  // Nhà xe nổi: biển P hiện ở mọi chế độ, bấm vào xem ảnh và mô tả
+  const XE = D.am.map((q, i) => ({ q, i })).filter(o => o.q.xe).map(({ q, i }) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'xe'; e.tabIndex = -1; e.innerHTML = `<b>P</b><span>${esc(q.n)}</span>`; e.setAttribute('aria-label', q.n); e.onclick = () => openAm(i); LB.appendChild(e); return { e, q, a: P(q.x, q.y, q.h) }; });
   const C = new OrbitControls(cam, cv);
   // Điện thoại: vuốt dọc một ngón thì cuộn trang, vuốt ngang thì xoay bản đồ, hai ngón để phóng to và di chuyển
   cv.style.touchAction = 'pan-y'; cv.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -206,6 +211,7 @@ async function build3d() {
       const lv = (m, x, y, k) => { const w = k === 1 ? TW : k === 2 ? D2 : 14, up = k === 1 ? D1 + 7 : k === 2 ? D2 + 6 : 7, h = k === 1 ? up + TH2 : k === 2 ? up : 14; if (k === 1 && (x < w / 2 || x > W - w / 2 || y + TH2 > Hh)) return false; if (k < 3 && !LAND.includes(m.q.k) && todo.some(([q, a, b]) => q !== m && a > x - w / 2 - 6 && a < x + w / 2 + 6 && b > y - up - 6 && b < y - up + h + 6)) return false; if (!put(x - w / 2 - 2, y - up - 2, x + w / 2 + 2, y - up + h + 1)) return false; m.on = true; m.lv = k; m.e.dataset.lv = k; pos(m.e, x - w / 2, y - up, m.a, x, y, w, h); show(m.e, true); return true; };
       const rest = todo.filter(([m, x, y]) => !lv(m, x, y, 1)), r2 = rest.filter(([m, x, y]) => !lv(m, x, y, 2)); r2.forEach(([m, x, y]) => [[0, 0], [18, 0], [-18, 0], [0, 18], [0, -18], [30, 14], [-30, 14]].some(([a, b]) => lv(m, x + a, y + b, 3)) || show(m.e, false));
     };
+    for (const m of XE) { let ok = false; if (!pano && !st.am) { const full = W >= 700 || cam.position.distanceTo(C.target) < 620, k = full ? 1 : 0; if (m.k !== k) { m.k = k; m.e.classList.toggle('gon', !full); m.w = m.e.offsetWidth; } v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, h = 22; if (v.z < 1 && x > m.w / 2 && x < W - m.w / 2 && y > 84 && y < Hh + 4) for (const o of [4, 16, 30]) if (put(x - m.w / 2 - 1, y - o - h, x + m.w / 2 + 1, y - o)) { ok = true; pos(m.e, x - m.w / 2, y - o - h, m.a, x, y, m.w, h); break; } } show(m.e, ok); }
     if (st.am) am();
     const far = cam.position.distanceTo(C.target) > (W < 700 ? 760 : 660), nOn = Object.values(T).filter(o => o.on).length, gs = Object.values(G);
     for (const g of gs) g.on = false;
@@ -259,6 +265,7 @@ async function build3d() {
   cv.addEventListener('webglcontextrestored', () => { R.shadowMap.needsUpdate = true; dirty = true; });
   { const L = Object.values(T); L.forEach(o => o.halo.visible = true); ring.visible = true; await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 5000))]); L.forEach(o => o.halo.visible = false); ring.visible = false; }
   requestAnimationFrame(frame);
+  if (typeof THU !== 'undefined' && THU) window.__m = { cam(x, y, r, a, an, n) { st.dusk = n; map.sync(); const t = P(x, y); go(t.clone().add(new Vector3(Math.sin(an) * Math.cos(a), Math.sin(a), Math.cos(an) * Math.cos(a)).multiplyScalar(r)), t); } };
   return {
     sync() {
       const dk = dusk(), sb = $('#sun'); box.classList.toggle('dusk', dk); sb.setAttribute('aria-pressed', dk); sb.setAttribute('aria-label', dk ? 'Tắt đèn, về cảnh ban ngày' : 'Lên đèn, xem cảnh ban đêm'); sb.querySelector('span').textContent = dk ? 'Tắt đèn' : 'Lên đèn';
