@@ -193,7 +193,7 @@ async function build3d() {
   const zoom = f => { const o = cam.position.clone().sub(C.target).multiplyScalar(f); const L = o.length(); o.setLength(Math.max(C.minDistance, Math.min(C.maxDistance, L))); go(C.target.clone().add(o), C.target.clone()); };
   $('#zin').onclick = () => zoom(.7); $('#zout').onclick = () => zoom(1.4);
   $('#rot').onclick = () => { const o = cam.position.clone().sub(C.target).applyAxisAngle(new Vector3(0, 1, 0), Math.PI / 4); go(C.target.clone().add(o), C.target.clone()); };
-  $('#sun').onclick = () => { const v = !dusk(); auto = false; st.dusk = v === filtering() ? null : v; map.sync(); };
+  $('#sun').onclick = () => { const v = !dusk(); auto = false; st.dusk = v === filtering() ? null : v; map && map.sync(); };
   $('#apt').onclick = () => map.mode('apt'); $('#amb').onclick = () => { st.amk = null; map.mode('am'); }; $('#nkb').onclick = () => map.mode('nk');
   $('#home').onclick = () => { focus = null; pano = false; unlit(); const [p, t] = homeView(); go(p, t); };
 

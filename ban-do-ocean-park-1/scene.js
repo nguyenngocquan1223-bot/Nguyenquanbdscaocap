@@ -57,20 +57,20 @@ const FIN = CF.FIN;
 export function towerGeo(t) {
   const F = new Geo(), R = new Geo(), B = [], H = t.f * FL, st = STYLE[t.z], cw = col(st[0]), cp = col(st[1]), cc = col(t.z === 'zen' ? '#dcd9d2' : st[4]), cz = col(st[4]), roof = col('#b9b6ae'), stone = col('#d8cdba'), W1 = [1, 1, 1], multi = t.b.length > 1;
   t.b.forEach((b, bi) => {
-    const x = (b[0] + b[2]) / 2 - OX, z = (b[1] + b[3]) / 2 - OY, dx = b[2] - b[0], dz = b[3] - b[1], a = Math.atan2(dz, dx), L = Math.hypot(dx, dz) + (multi ? TH * .8 : 0), ux = Math.cos(a), uz = Math.sin(a);
+    const x = (b[0] + b[2]) / 2 - OX, z = (b[1] + b[3]) / 2 - OY, dx = b[2] - b[0], dz = b[3] - b[1], a = Math.atan2(dz, dx), W = b[4] || TH + 1.5, L = Math.hypot(dx, dz) + (b[4] ? -.1 * bi : multi ? TH * .8 : 0), ux = Math.cos(a), uz = Math.sin(a);
     const h = H - (bi % 2 ? 2 * FL : 0);
-    box(F, R, x, z, a, L, TH - 1.4, 0, h, W1, roof); box(R, R, x, z, a, L + .1, TH - 1.3, h, h + .9, cc, roof);
+    box(F, R, x, z, a, L, W - 2.9 * Math.min(1, W / 9.7), 0, h, W1, roof); box(R, R, x, z, a, L + .1, W - 2.8 * Math.min(1, W / 9.7), h, h + .9, cc, roof);
     const n = Math.max(2, Math.round(L / 8.5)), s = L / n;
     for (let i = 0; i < n; i++) { const o = (i + .5) * s - L / 2, hh = h + ((i + bi) % 2 ? 1.2 : 3.4), X = x + ux * o, Z = z + uz * o, w = s * .62;
-      box(F, R, X, Z, a, w, TH + 1.5, 0, hh - 1.1, W1, roof);
-      { const nc = Math.max(1, Math.round(w / 12.8 * 4)); for (const sd of [-1, 1]) for (let q = 0; q < nc; q++) { const u = ((q + .6875) / nc - .5) * w * sd, v = sd * (TH + 1.5) / 2; const bx = X + ux * u - uz * v, bz = Z + uz * u + ux * v; for (let y = 4 * FL; y < hh - 2; y += FL) B.push(bx, y + FL * .2, bz, a, sd, w / nc * .5); } } box(R, R, X, Z, a, w + .5, TH + 2, hh - 1.1, hh, cc, roof);
+      box(F, R, X, Z, a, w, W, 0, hh - 1.1, W1, roof);
+      { const nc = Math.max(1, Math.round(w / 12.8 * 4)); for (const sd of [-1, 1]) for (let q = 0; q < nc; q++) { const u = ((q + .6875) / nc - .5) * w * sd, v = sd * W / 2; const bx = X + ux * u - uz * v, bz = Z + uz * u + ux * v; for (let y = 4 * FL; y < hh - 2; y += FL) B.push(bx, y + FL * .2, bz, a, sd, w / nc * .5); } } box(R, R, X, Z, a, w + .5, W + .5, hh - 1.1, hh, cc, roof);
       if (i % 2 === 0) box(R, R, X, Z, a, w * .45, 3, hh, hh + 2.6, cw, roof);
       // Lam dọc và khung mái của các dự án có nét riêng
-      if (FIN[t.z] && i % 2 === 0) for (const e of [-1, 1]) box(R, R, X + ux * e * w / 2, Z + uz * e * w / 2, a, .55, TH + 2.7, 3, hh + (FIN[t.z] > 1 ? 3 : .6), t.z === 'zen' && i % 4 === 0 ? cz : cp, roof);
-      if (FIN[t.z] > 1) box(R, R, X, Z, a, w + .6, TH + 2.7, hh + 3, hh + 3.6, cc, col('#8b8680')); }
+      if (FIN[t.z] && i % 2 === 0) for (const e of [-1, 1]) box(R, R, X + ux * e * w / 2, Z + uz * e * w / 2, a, .55, W + 1.2, 3, hh + (FIN[t.z] > 1 ? 3 : .6), t.z === 'zen' && i % 4 === 0 ? cz : cp, roof);
+      if (FIN[t.z] > 1) box(R, R, X, Z, a, w + .6, W + 1.2, hh + 3, hh + 3.6, cc, col('#8b8680')); }
     // Viền màu ở hai đầu hồi
     for (const e of [-1, 1]) box(R, R, x + ux * e * L / 2, z + uz * e * L / 2, a, .7, 2.6, 0, h + 1.6, t.z === 'zen' ? cz : cp, roof);
-    box(R, R, x, z, a, L + 2.4, TH + 4, 0, 2.7, stone, col('#a9b48f')); box(R, R, x, z, a, L + 3, TH + 4.6, 2.7, 3.1, cc, col('#9aa87f'));
+    box(R, R, x, z, a, L + 2.4, W + 2.5, 0, 2.7, stone, col('#a9b48f')); box(R, R, x, z, a, L + 3, W + 3.1, 2.7, 3.1, cc, col('#9aa87f'));
   });
   return [F.build(), R.build(), H, B];
 }
@@ -155,7 +155,7 @@ export async function world(S, R, D, low, nap) {
   CF.nen2 && CF.nen2(ctx);
   // Bóng tiếp đất dưới chân công trình
   g.shadowColor = 'rgba(20,28,24,.75)'; g.shadowBlur = 5 * k; g.fillStyle = '#8d8877';
-  D.t.forEach(t => t.b.forEach(b => { path(g, rect((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.atan2(b[3] - b[1], b[2] - b[0]), Math.hypot(b[2] - b[0], b[3] - b[1]) + 9, TH + 5), 1); g.fill(); })); g.shadowBlur = 0; g.shadowColor = 'transparent';
+  D.t.forEach(t => t.b.forEach(b => { path(g, rect((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.atan2(b[3] - b[1], b[2] - b[0]), Math.hypot(b[2] - b[0], b[3] - b[1]) + (b[4] ? 4 : 9), b[4] ? b[4] + 4 : TH + 5), 1); g.fill(); })); g.shadowBlur = 0; g.shadowColor = 'transparent';
   // Cắt theo ranh sa bàn
   const site = spline(SITE, true, 5); g.globalCompositeOperation = 'destination-in'; g.shadowColor = '#000'; g.shadowBlur = 16 * k; path(g, site, 1); g.fillStyle = '#000'; g.fill(); g.shadowBlur = 0; g.shadowColor = 'transparent'; g.globalCompositeOperation = 'source-over';
   // Đèn đường ban đêm
@@ -183,7 +183,7 @@ export async function world(S, R, D, low, nap) {
   const [oc, o] = mkc(RW, RH); o.fillStyle = '#fff'; o.strokeStyle = '#fff'; const op = (P, cl2) => { o.beginPath(); P.forEach((p, i) => o[i ? 'lineTo' : 'moveTo'](p[0] - RX, p[1] - RY)); if (cl2) o.closePath(); };
   o.fillRect(0, 0, RW, RH); o.globalCompositeOperation = 'destination-out'; op(site, 1); o.fill(); o.globalCompositeOperation = 'source-over'; o.lineWidth = 8; o.stroke();
   water.forEach(([, p, h]) => { op(p, 1); o.fill(); h.forEach(q => { o.globalCompositeOperation = 'destination-out'; op(q, 1); o.fill(); o.globalCompositeOperation = 'source-over'; o.lineWidth = 3; o.stroke(); }); op(p, 1); o.lineWidth = 3; o.stroke(); }); roads.forEach(([w, p]) => { op(p); o.lineWidth = w + 2.2; o.stroke(); }); op(hw); o.lineWidth = 21; o.stroke();
-  D.t.forEach(t => t.b.forEach(b => { op(rect((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.atan2(b[3] - b[1], b[2] - b[0]), Math.hypot(b[2] - b[0], b[3] - b[1]) + 14, TH + 8), 1); o.fill(); })); E.bl.forEach(b => { op(b[3], 1); o.fill(); o.lineWidth = 4; o.stroke(); }); E.house.forEach(h => { op(rect(h[0], h[1], h[4] * Math.PI / 180, h[2] + 1.6, h[3] + 1.6), 1); o.fill(); }); NK.forEach(q => { op(rect(q[1], q[2], q[5] * Math.PI / 180, q[3] + 4.5, q[4] + 4.5), 1); o.fill(); });
+  D.t.forEach(t => t.b.forEach(b => { op(rect((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.atan2(b[3] - b[1], b[2] - b[0]), Math.hypot(b[2] - b[0], b[3] - b[1]) + (b[4] ? 7 : 14), b[4] ? b[4] + 7 : TH + 8), 1); o.fill(); })); E.bl.forEach(b => { op(b[3], 1); o.fill(); o.lineWidth = 4; o.stroke(); }); E.house.forEach(h => { op(rect(h[0], h[1], h[4] * Math.PI / 180, h[2] + 1.6, h[3] + 1.6), 1); o.fill(); }); NK.forEach(q => { op(rect(q[1], q[2], q[5] * Math.PI / 180, q[3] + 4.5, q[4] + 4.5), 1); o.fill(); });
   CF.chiem && CF.chiem({ op, o, rect, E });
   const od = o.getImageData(0, 0, RW, RH).data, free = (x, y) => { if (!inP(SITE, x, y)) return false; const a = Math.round(x - RX), b = Math.round(y - RY); return a < 0 || b < 0 || a >= RW || b >= RH || od[(b * RW + a) * 4 + 3] < 60; };
 
