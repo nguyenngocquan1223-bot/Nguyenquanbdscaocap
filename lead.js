@@ -247,7 +247,7 @@
     var im = e.target.closest && e.target.closest("img.zoomable");
     if (!im) return;
     var g = im.closest(".gal, .gallery, .pgrid");
-    list = g ? [].slice.call(g.querySelectorAll("img.zoomable")) : [im]; k = Math.max(0, list.indexOf(im)); ghi();
+    list = g ? [].slice.call(g.querySelectorAll("img.zoomable")).filter(function (x) { return !x.closest("figure[hidden]"); }) : [im]; k = Math.max(0, list.indexOf(im)); ghi();
   });
   document.addEventListener("keydown", function (e) { if (!lb.hidden && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); di(e.key === "ArrowRight" ? 1 : -1); } });
   lb.addEventListener("touchstart", function (e) { one = e.touches.length === 1 && !lb.classList.contains("zoom"); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
