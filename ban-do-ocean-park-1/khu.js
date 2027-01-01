@@ -59,5 +59,5 @@ export const CF = {
   goc: { ho: [[905, 965, 118], [625, 640, 10]], bien: [[690, 850, 92], [935, 645, 4]] },
   land: ['ho-ngoc-trai', 'bien-ho', 'vincom', 'vinuni'],
   nkz: { s1: 'sap1', s2: 'sap2' },
-  marks: ECO => [['Ecopark, cách 3–4 km', ECO[0], ECO[1], 74, 2], ['Hồ Ngọc Trai', 745, 735, 3, 1], ['Biển hồ nước mặn', 958, 650, 3, 1], ['Hồ San Hô', 262, 700], ['Vincom Mega Mall', 1060, 635, 9], ['VinUni', 580, 792, 42, 1], ['Cao tốc Hà Nội – Hải Phòng', 318, 840, 3, 2], ['Đại lộ 52m', 830, 448], ['Đường Lý Thánh Tông', 480, 318], ['TechnoPark', 438, 842, 66], ['Đại Tây Dương', 935, 485], ['Phòng khám Vinmec', 1000, 770, 6]]
+  marks: ECO => [['Ecopark, cách 3–4 km', ECO[0], ECO[1], 74, 2], ['Hồ Ngọc Trai', 745, 735, 3, 1], ['Biển hồ nước mặn', 958, 650, 3, 1], ['Hồ San Hô', 262, 700], ['Vincom Mega Mall', 1060, 635, 9], ['VinUni', 580, 792, 42, 1], ['Cao tốc Hà Nội – Hải Phòng', 318, 840, 3, 2], ['Đại lộ 52m', 830, 448], ['Đường Lý Thánh Tông', 480, 318], ['TechnoPark', 438, 842, 66], ['Đại Tây Dương', 935, 485], ['Phòng khám Vinmec', 950, 768, 2]]
 };

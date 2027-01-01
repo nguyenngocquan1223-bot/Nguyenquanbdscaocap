@@ -109,7 +109,7 @@ function panel() {
   ${t.eco ? `<p class="eco">${CF.chuEco} <button type="button" class="lk" data-goc="ecopark" data-tu="${t.k}">Xem thử hướng này về đêm</button></p>` : ''}
   <h3>Vì sao có giá này</h3><p>${esc(z.why)}</p>
   <div class="pc"><div class="pro"><h3>Ưu điểm</h3>${ul(z.pro)}</div><div class="con"><h3>Nhược điểm</h3>${ul(z.con)}</div></div>
-  <h3>Chỗ để ô tô</h3><p class="oto">${z.xe ? esc(z.xe) : `${z.ham ? `<b>${z.ham} tầng hầm.</b>` : '<b>Em chưa có tài liệu ghi số tầng hầm.</b>'} Nhà để xe nhiều tầng gần nhất: <button type="button" class="lk" data-xe="${xe[0]}">${esc(D.am[xe[0]].n)}</button>, khoảng ${xe[1]} phút đi bộ. ${z.ham === 1 ? 'Nhà có ô tô nên hỏi ban quản lý còn suất gửi tháng không, rồi mới đặt cọc.' : 'Suất gửi tháng và mức phí cần hỏi ban quản lý tại thời điểm mua.'}`}</p>
+  <h3>Chỗ để ô tô</h3><p class="oto">${z.xe ? esc(z.xe) : `${z.ham ? `<b>${z.ham} tầng hầm.</b>` : '<b>Em chưa có tài liệu ghi số tầng hầm.</b>'} Nhà để xe nhiều tầng gần nhất: <button type="button" class="lk" data-xe="${xe[0]}">${esc(D.am[xe[0]].n)}</button>, khoảng ${xe[1]} phút đi bộ. ${z.ham === 1 ? 'Nhà có ô tô nên hỏi ban quản lý còn suất gửi tháng không, rồi mới đặt cọc.' : 'Suất gửi tháng và mức phí cần hỏi ban quản lý tại thời điểm mua.'}${z.xeq ? ' ' + esc(z.xeq) : ''}`}</p>
   <h3>Cư dân được dùng</h3>${ul(z.am)}
   <h3>Đi lại trong khu</h3><ul class="walk">${w}</ul><p class="tiny">Ước tính từ bản đồ: đi bộ 4,5 km/giờ, xe 20 km/giờ, chưa tính thời gian chờ thang máy và gửi xe.</p>
   <div class="pcta"><a class="btn btn-primary" href="#lien-he" data-ask="${t.k}">Hỏi căn ${t.th ? '' : 'tòa '}${esc(t.n)}</a>${z.u ? `<a class="btn btn-ghost" href="${z.u}">Trang ${esc(z.n)}</a>` : ''}</div>`;
@@ -163,7 +163,7 @@ async function build3d() {
   // Tên hạng mục nội khu, chỉ hiện ở chế độ Nội khu khi đã lại gần
   const NK = D.env.nk.filter(q => q[6]).map(q => { const e = document.createElement('span'); e.className = 'nk nk-' + ({ ten: 's', bad: 's', bas: 's', foot: 's', gym: 's', pool: 'w', poolr: 'w', pond: 'w', splash: 'w', jap: 'g', yoga: 'g', play: 'k', gard: 'g', lawn: 'g', gazebo: 'g', petal: 'g', bbq: 'k' }[q[0]] || 'p'); e.textContent = q[6]; LB.appendChild(e); return { e, z: CF.nkz[q[7]] || q[7], a: P(q[1], q[2], { light: 13, clock: 15, eiffel: 13 }[q[0]] || 3.5) }; });
   // Nhà xe nổi: biển P hiện ở mọi chế độ, bấm vào xem ảnh và mô tả
-  const XE = D.am.map((q, i) => ({ q, i })).filter(o => o.q.xe).map(({ q, i }) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'xe'; e.tabIndex = -1; e.innerHTML = `<b>P</b><span>${esc(q.n)}</span>`; e.setAttribute('aria-label', q.n); e.onclick = () => openAm(i); LB.appendChild(e); return { e, q, a: P(q.x, q.y, q.h) }; });
+  const XE = D.am.map((q, i) => ({ q, i })).filter(o => o.q.xe).map(({ q, i }) => { const e = document.createElement('button'); e.type = 'button'; e.className = q.cho ? 'xe cho' : 'xe'; e.tabIndex = -1; e.innerHTML = `<b>P</b><span>${esc(q.n)}</span>`; e.setAttribute('aria-label', q.n); e.onclick = () => openAm(i); LB.appendChild(e); return { e, q, a: P(q.x, q.y, q.h) }; });
   const C = new OrbitControls(cam, cv);
   // Điện thoại: vuốt dọc một ngón thì cuộn trang, vuốt ngang thì xoay bản đồ, hai ngón để phóng to và di chuyển
   cv.style.touchAction = 'pan-y'; cv.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
