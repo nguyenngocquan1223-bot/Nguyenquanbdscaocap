@@ -90,7 +90,7 @@ function panel() {
   const ul = a => '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
   const dv = m => Math.max(1, Math.round(m * 75 / 1000 / 20 * 60));
   const w = Object.entries(t.w).sort((a, b) => a[1] - b[1]).map(([n, m]) => `<li><span>${n}</span><b>${m <= 15 ? `${m} phút đi bộ` : `${dv(m)} phút đi xe`}</b></li>`).join('');
-  const own = t.p.a && t.p.a[1] === 'o', xe = D.am.map((q, i) => [i, q.xe ? phut(t, q) : 1e9]).sort((a, b) => a[1] - b[1])[0];
+  const own = t.p.a && t.p.a[1] === 'o', xe = D.am.map((q, i) => [i, q.xe && !q.cho ? phut(t, q) : 1e9]).sort((a, b) => a[1] - b[1])[0];
   el.innerHTML = `<div class="ph1"><div><p class="eyebrow">${esc(z.n)}</p><h2>${esc(t.n)}</h2></div><button type="button" id="pclose" aria-label="Đóng">×</button></div>
   <p class="pmeta">${t.f} tầng${t.u ? ` · ${t.u.toLocaleString('vi-VN')} căn` : ''} · ${esc(z.h)}</p>
   ${t.ap ? '<p class="warn">Vị trí tòa này trên bản đồ là gần đúng: tài liệu em có chỉ rõ lô đất, chưa rõ tòa nào đứng trước, tòa nào đứng sau.</p>' : ''}
@@ -100,7 +100,7 @@ function panel() {
   ${t.eco ? `<p class="eco">Căn tầng cao ở mặt quay ra cao tốc có thể nhìn xa sang Ecopark, cách khoảng 3–4 km, đẹp nhất lúc lên đèn. Mặt này cũng gần tiếng xe hơn, nên mở cửa nghe thử khi xem căn. <button type="button" class="lk" data-goc="ecopark" data-tu="${t.k}">Xem thử hướng này về đêm</button></p>` : ''}
   <h3>Vì sao có giá này</h3><p>${esc(z.why)}</p>
   <div class="pc"><div class="pro"><h3>Ưu điểm</h3>${ul(z.pro)}</div><div class="con"><h3>Nhược điểm</h3>${ul(z.con)}</div></div>
-  <h3>Chỗ để ô tô</h3><p class="oto">${z.ham ? `<b>${z.ham} tầng hầm.</b>` : '<b>Em chưa có tài liệu ghi số tầng hầm.</b>'} Nhà xe nổi gần nhất: <button type="button" class="lk" data-xe="${xe[0]}">${esc(D.am[xe[0]].n)}</button>, khoảng ${xe[1]} phút đi bộ. ${z.ham === 1 ? 'Nhà có ô tô nên hỏi ban quản lý còn suất gửi tháng không, rồi mới đặt cọc.' : 'Suất gửi tháng và mức phí cần hỏi ban quản lý tại thời điểm mua.'}</p>
+  <h3>Chỗ để ô tô</h3><p class="oto">${z.ham ? `<b>${z.ham} tầng hầm.</b>` : '<b>Em chưa có tài liệu ghi số tầng hầm.</b>'} Nhà để xe nhiều tầng gần nhất: <button type="button" class="lk" data-xe="${xe[0]}">${esc(D.am[xe[0]].n)}</button>, khoảng ${xe[1]} phút đi bộ. ${z.ham === 1 ? 'Nhà có ô tô nên hỏi ban quản lý còn suất gửi tháng không, rồi mới đặt cọc.' : 'Suất gửi tháng và mức phí cần hỏi ban quản lý tại thời điểm mua.'}</p>
   <h3>Cư dân được dùng</h3>${ul(z.am)}
   <h3>Đi lại trong khu</h3><ul class="walk">${w}</ul><p class="tiny">Ước tính từ bản đồ: đi bộ 4,5 km/giờ, xe 20 km/giờ, chưa tính thời gian chờ thang máy và gửi xe.</p>
   <div class="pcta"><a class="btn btn-primary" href="#lien-he" data-ask="${t.k}">Hỏi căn tòa ${esc(t.n)}</a><a class="btn btn-ghost" href="${z.u}">Trang ${esc(z.n)}</a></div>`;
