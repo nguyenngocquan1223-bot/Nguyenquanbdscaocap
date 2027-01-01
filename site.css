@@ -287,3 +287,14 @@ body p > a[href*="kuula.co"]:not([class]) { display: inline-block; padding-block
   body .tbl table:not(:has(tr > :nth-child(6))) td { font-size: .9rem } body .tbl table:not(:has(tr > :nth-child(6))) thead th { font-size: .7rem; letter-spacing: .03em }
 }
 body section:not(.hero) .ctas { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.2rem }
+
+/* Tour 360°: ảnh bìa, bấm mới nạp khung tour. Khung nạp sẵn giữ lại thao tác vuốt và lăn chuột nên trang không cuộn qua được. */
+.t360 { position: relative; display: block; height: 100%; text-decoration: none }
+.t360 img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .8; transition: opacity .2s }
+.t360:hover img { opacity: .9 }
+.t360 span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: .6rem; min-height: 48px; padding: 0 1.3rem; border-radius: 999px; background: #fff; color: #0E2230; font-weight: 700; white-space: nowrap; box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .55) }
+.t360 span::before { content: ""; border: solid transparent; border-width: .42em 0 .42em .7em; border-left-color: var(--accent, #1D6A50) }
+.t360:focus-visible { outline: 3px solid var(--accent, #1D6A50); outline-offset: -3px }
+.t360-dong { display: inline-flex; align-items: center; min-height: 44px; margin-top: .7rem; padding: 0 1.1rem; border: 1px solid var(--line, #D3DCD6); border-radius: 999px; background: var(--surface, #fff); color: var(--fg, #15211C); font: 600 .92rem var(--f-body, system-ui, sans-serif); cursor: pointer }
+.tour360.mo { max-height: max(260px, calc(100vh - 210px)) }
+@media (max-width: 640px) { .tour360.mo { aspect-ratio: 4 / 5 } }

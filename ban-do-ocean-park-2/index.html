@@ -370,6 +370,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .fck { display: inline-flex; gap: .45rem; align-items: center; min-height: 42px; font-size: .92rem; font-weight: 600; cursor: pointer }
 .fck input { width: 18px; height: 18px; accent-color: var(--accent) }
 .lk { font: 600 .92rem var(--f-body); background: none; border: 0; padding: .3rem .1rem; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left }
+@media (pointer: coarse) { .frow > .lk, .vt .lk, .alltw .lk, .quick .lk { min-height: 42px } }
 .fc:focus-visible, .lk:focus-visible, .mctl button:focus-visible, .tlist2 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
 .fcount { font-size: 1rem }
 .fhint { background: var(--ph-bg); color: var(--ph-fg); border-radius: 8px; padding: .5rem .8rem; font-size: .92rem }

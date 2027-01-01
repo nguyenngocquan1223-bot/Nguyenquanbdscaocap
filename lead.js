@@ -257,3 +257,30 @@
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) di(dx < 0 ? 1 : -1);
   }, { passive: true });
 })();
+
+/* Tour 360°: bấm ảnh bìa mới nạp khung tour; nút "Đóng tour" trả lại ảnh bìa.
+   Không có JavaScript thì ảnh bìa là link mở tour ở tab mới. */
+(function () {
+  document.querySelectorAll("a.t360[data-src]").forEach(function (a) {
+    var o = a.parentNode, khung = null, dong = document.createElement("button");
+    dong.type = "button"; dong.className = "t360-dong"; dong.textContent = "Đóng tour"; dong.hidden = true;
+    o.insertAdjacentElement("afterend", dong);
+    a.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      khung = document.createElement("iframe");
+      khung.title = a.getAttribute("aria-label").replace("Mở tour", "Tour");
+      khung.allow = "xr-spatial-tracking; gyroscope; accelerometer; fullscreen";
+      khung.allowFullscreen = true;
+      khung.src = a.dataset.src;
+      a.hidden = true; dong.hidden = false;
+      o.classList.add("mo"); o.appendChild(khung);
+      o.scrollIntoView({ block: "center" });
+    });
+    dong.addEventListener("click", function () {
+      khung.remove(); khung = null;
+      o.classList.remove("mo"); a.hidden = false; dong.hidden = true;
+      a.focus({ preventScroll: true }); o.scrollIntoView({ block: "nearest" });
+    });
+  });
+})();
