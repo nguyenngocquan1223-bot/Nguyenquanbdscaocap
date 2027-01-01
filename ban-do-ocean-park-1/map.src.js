@@ -172,10 +172,13 @@ async function build3d() {
   // Con lăn chỉ phóng to sau khi khách đã bấm vào bản đồ, để không chặn cuộn trang
   let armed = false; cv.addEventListener('pointerdown', () => { armed = true; }); box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') armed = false; });
   cv.addEventListener('wheel', e => { if (!armed && !e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true });
-  let cut = 0, W = 0, Hh = 0, dirty = true, mode = 0, anim = null, lt = 0;
+  let cut = 0, W = 0, Hh = 0, RM = 0, dirty = true, mode = 0, anim = null, lt = 0;
   const homeView = () => { const [d, t0, v] = CF.nha(W < 700, W / Hh), t = P(...t0); return [t.clone().add(new Vector3(...v).multiplyScalar(d)), t]; };
   const go = (p, t) => { if (reduce) { cam.position.copy(p); C.target.copy(t); C.update(); dirty = true; return; } anim = { t0: performance.now(), a: cam.position.clone(), b: p, c: C.target.clone(), d: t }; dirty = true; };
-  const size = () => { const r = box.getBoundingClientRect(); if (!r.width) return; const first = !W; W = r.width; Hh = r.height; R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix(); if (first) { const [p, t] = homeView(); cam.position.copy(p); C.target.copy(t); C.update(); } dirty = true; };
+  const size = () => { const r = box.getBoundingClientRect(); if (!r.width) return; const first = !W; W = r.width; Hh = r.height;
+    // Màn hình rộng: cụm nút Facebook, Zalo, Gọi nằm đè mép phải bản đồ, nhãn dự án lùi vào để không bị che giá
+    const q = innerWidth > 1000 && $('.qc-dock')?.getBoundingClientRect(); RM = q && q.width ? Math.max(0, r.right - q.left + 8) : 0;
+    R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix(); if (first) { const [p, t] = homeView(); cam.position.copy(p); C.target.copy(t); C.update(); } dirty = true; };
   new ResizeObserver(size).observe(box); size();
   C.addEventListener('change', () => { dirty = true; const t = C.target; const [gx, gz] = CF.gh; t.x = Math.max(-gx, Math.min(gx, t.x)); t.z = Math.max(-gz, Math.min(gz, t.z)); });
   C.addEventListener('start', () => { anim = null; pano = false; });
@@ -236,7 +239,7 @@ async function build3d() {
     for (const g of gs) g.on = false;
     const groups = () => {
     if (far) for (const g of gs.filter(g => !filtering() || g.n).map(g => { v.copy(g.a).project(cam); g.sy = -v.y; return g; }).sort((a, b) => a.sy - b.sy)) { v.copy(g.a).project(cam); const x0 = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z > 1 || x0 < 0 || x0 > W || y < 0 || y > Hh) continue; let done = false;
-      for (const [dx, off] of SPOT) { if (W < 700 && Math.abs(dx) > 130) continue; const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3, x0 + dx)); if (y - off - g.h > 1 && put(x - g.w / 2 - 3, y - off - g.h - 1, x + g.w / 2 + 3, y - off + 1)) { done = true; g.on = true; pos(g.e, x - g.w / 2, y - off - g.h, g.a, x0, y, g.w, g.h); if (off > 0) path += `M${x.toFixed(1)} ${(y - off).toFixed(1)}L${x0.toFixed(1)} ${(y + 6).toFixed(1)}`; } if (done) break; } }
+      for (const [dx, off] of SPOT) { if (W < 700 && Math.abs(dx) > 130) continue; const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3 - RM, x0 + dx)); if (y - off - g.h > 1 && put(x - g.w / 2 - 3, y - off - g.h - 1, x + g.w / 2 + 3, y - off + 1)) { done = true; g.on = true; pos(g.e, x - g.w / 2, y - off - g.h, g.a, x0, y, g.w, g.h); if (off > 0) path += `M${x.toFixed(1)} ${(y - off).toFixed(1)}L${x0.toFixed(1)} ${(y + 6).toFixed(1)}`; } if (done) break; } }
     };
     const chips = () => { const nks = NK.filter(m => { const ok = !focus || m.z === focus; if (!ok) show(m.e, false); return ok; });const nd = cam.position.distanceTo(C.target); for (const m of nks) { let ok = false; if (st.nk && nd < (W < 700 ? 560 : 640)) { const w = m.w || (m.w = m.e.offsetWidth), h = 19; v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z < 1 && x > w / 2 && x < W - w / 2 && y > 60 && y < Hh - 4) for (const o of [4, 16, 28]) if (put(x - w / 2 - 1, y - o - h, x + w / 2 + 1, y - o)) { ok = true; pos(m.e, x - w / 2, y - o - h, m.a, x, y, w, h); break; } } show(m.e, ok); } };
     const gz = true; if (W < 700 && gz) groups();
