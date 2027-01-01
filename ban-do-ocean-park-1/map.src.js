@@ -163,7 +163,7 @@ async function build3d() {
   // Tên hạng mục nội khu, chỉ hiện ở chế độ Nội khu khi đã lại gần
   const NK = D.env.nk.filter(q => q[6]).map(q => { const e = document.createElement('span'); e.className = 'nk nk-' + ({ ten: 's', bad: 's', bas: 's', foot: 's', gym: 's', pool: 'w', poolr: 'w', pond: 'w', splash: 'w', jap: 'g', yoga: 'g', play: 'k', gard: 'g', lawn: 'g', gazebo: 'g', petal: 'g', bbq: 'k' }[q[0]] || 'p'); e.textContent = q[6]; LB.appendChild(e); return { e, z: CF.nkz[q[7]] || q[7], a: P(q[1], q[2], { light: 13, clock: 15, eiffel: 13 }[q[0]] || 3.5) }; });
   // Nhà xe nổi: biển P hiện ở mọi chế độ, bấm vào xem ảnh và mô tả
-  const XE = D.am.map((q, i) => ({ q, i })).filter(o => o.q.xe).map(({ q, i }) => { const e = document.createElement('button'); e.type = 'button'; e.className = q.cho ? 'xe cho' : 'xe'; e.tabIndex = -1; e.innerHTML = `<b>P</b><span>${esc(q.n)}</span>`; e.setAttribute('aria-label', q.n); e.onclick = () => openAm(i); LB.appendChild(e); return { e, q, a: P(q.x, q.y, q.h) }; });
+  const XE = D.am.map((q, i) => ({ q, i })).filter(o => o.q.xe).map(({ q, i }) => { const e = document.createElement('button'); e.type = 'button'; e.className = q.cho ? 'xe cho' : 'xe'; e.tabIndex = -1; e.innerHTML = `<b>P</b><span>${esc(q.n)}</span>`; e.setAttribute('aria-label', q.n); e.title = q.n; e.onclick = () => openAm(i); LB.appendChild(e); return { e, q, a: P(q.x, q.y, q.h) }; });
   const C = new OrbitControls(cam, cv);
   // Điện thoại: vuốt dọc một ngón thì cuộn trang, vuốt ngang thì xoay bản đồ, hai ngón để phóng to và di chuyển
   cv.style.touchAction = 'pan-y'; cv.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -223,7 +223,14 @@ async function build3d() {
       const lv = (m, x, y, k) => { const w = k === 1 ? TW : k === 2 ? D2 : 14, up = k === 1 ? D1 + 7 : k === 2 ? D2 + 6 : 7, h = k === 1 ? up + TH2 : k === 2 ? up : 14; if (k === 1 && (x < w / 2 || x > W - w / 2 || y + TH2 > Hh)) return false; if (k < 3 && !LAND.includes(m.q.k) && todo.some(([q, a, b]) => q !== m && a > x - w / 2 - 6 && a < x + w / 2 + 6 && b > y - up - 6 && b < y - up + h + 6)) return false; if (!put(x - w / 2 - 2, y - up - 2, x + w / 2 + 2, y - up + h + 1)) return false; m.on = true; m.lv = k; m.e.dataset.lv = k; pos(m.e, x - w / 2, y - up, m.a, x, y, w, h); show(m.e, true); return true; };
       const rest = todo.filter(([m, x, y]) => !lv(m, x, y, 1)), r2 = rest.filter(([m, x, y]) => !lv(m, x, y, 2)); r2.forEach(([m, x, y]) => [[0, 0], [18, 0], [-18, 0], [0, 18], [0, -18], [30, 14], [-30, 14]].some(([a, b]) => lv(m, x + a, y + b, 3)) || show(m.e, false));
     };
-    for (const m of XE) { let ok = false; if (!pano && !st.am) { const full = W >= 700 || cam.position.distanceTo(C.target) < 620, k = full ? 1 : 0; if (m.k !== k) { m.k = k; m.e.classList.toggle('gon', !full); m.w = m.e.offsetWidth; } v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, h = 22; if (v.z < 1 && x > m.w / 2 && x < W - m.w / 2 && y > 84 && y < Hh + 4) for (const o of [4, 16, 30]) if (put(x - m.w / 2 - 1, y - o - h, x + m.w / 2 + 1, y - o)) { ok = true; pos(m.e, x - m.w / 2, y - o - h, m.a, x, y, m.w, h); break; } } show(m.e, ok); }
+    // nhà xe: giữ chỗ cho ký hiệu P trước, chỗ nào đủ rộng mới hiện thêm tên, nên không bãi nào bị ẩn vì chật
+    const nx = [];
+    for (const m of XE) { if (pano || st.am) { show(m.e, false); continue; } if (!m.ws) { m.ws = [0, 1].map(k => { m.e.classList.toggle('gon', !k); return m.e.offsetWidth; }); m.k = 1; }
+      v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh, w = m.ws[0] / 2 + 1, o = v.z < 1 && x > w && x < W - w && y > 84 && y < Hh + 4 ? [4, 16, 30].find(o => put(x - w, y - o - 22, x + w, y - o)) : 0;
+      if (o) nx.push([m, x, y, o, used[used.length - 1]]); else show(m.e, false); }
+    const ten = W >= 700 || cam.position.distanceTo(C.target) < 620;
+    for (const [m, x, y, o, u] of nx) { const r = m.ws[1] / 2 + 1, k = ten && x > r && x < W - r && !used.some(b => b !== u && x - r < b[2] && x + r > b[0] && y - o - 22 < b[3] && y - o > b[1]) ? 1 : 0; if (k) { u[0] = x - r; u[2] = x + r; }
+      if (m.k !== k) { m.k = k; m.e.classList.toggle('gon', !k); } pos(m.e, x - m.ws[k] / 2, y - o - 22, m.a, x, y, m.ws[k], 22); show(m.e, true); }
     if (st.am) am();
     const far = cam.position.distanceTo(C.target) > (W < 700 ? 760 : 660), nOn = Object.values(T).filter(o => o.on).length, gs = Object.values(G);
     for (const g of gs) g.on = false;
