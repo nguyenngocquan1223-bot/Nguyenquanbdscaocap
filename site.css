@@ -283,7 +283,7 @@ body p > a[href*="kuula.co"]:not([class]) { display: inline-block; padding-block
   body .tbl table:not(:has(tr > :nth-child(6))) :is(th, td):first-child { padding-left: .8rem }
   body .tbl table.ti-tbl { min-width: 0 } body .tbl table.ti-tbl :is(th, td) { padding: .6rem .3rem; font-size: .86rem } body .tbl table.ti-tbl :is(th, td):first-child { padding-left: .8rem }
   body .tbl .share .trk { display: none }
-  body .tbl table:not(.ti-tbl):has(tr > :nth-child(6)) { min-width: 540px } body .tbl table:not(.ti-tbl) tr > td:nth-child(6):last-child { min-width: 13rem } body .tbl table:not(.ti-tbl):has(tr > :nth-child(6)) tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line) }
+  body .tbl table:not(.ti-tbl):has(tr > :nth-child(6)) { min-width: 540px; border-collapse: separate; border-spacing: 0 } body .tbl table:not(.ti-tbl) tr > td:nth-child(6):last-child { min-width: 13rem } body .tbl table:not(.ti-tbl):has(tr > :nth-child(6)) tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line) }
   body .tbl table:not(:has(tr > :nth-child(6))) td { font-size: .9rem } body .tbl table:not(:has(tr > :nth-child(6))) thead th { font-size: .7rem; letter-spacing: .03em }
 }
 body section:not(.hero) .ctas { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.2rem }
