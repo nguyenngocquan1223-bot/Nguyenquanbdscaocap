@@ -1,4 +1,4 @@
-// Nhà thấp tầng Ocean Park 2: liền kề, shophouse, song lập, đơn lập dựng theo từng dãy trên tổng mặt bằng.
+// Nhà thấp tầng Ocean Park 2 và Ocean Park 3: liền kề, shophouse, song lập, đơn lập dựng theo từng dãy trên tổng mặt bằng.
 // Mặt tiền vẽ bằng canvas, gom vào một tấm ảnh dùng chung cho mọi phân khu nên nhẹ máy.
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Color, ShapeUtils, Vector2 } from 'three';
 import { Geo, OX, OY, inP } from '../ban-do-ocean-park-1/scene.js';
@@ -58,7 +58,12 @@ const KIEU = {
   'hai-au': { w: ['#f6e3d2', '#f3d8c4', '#f8ebdd'], m: 'N', r: ['#8f5f4b', '#7f5342'] }, 'dao-dua': { w: ['#f2e2c8', '#eed9b8', '#f6ead6'], m: 'N', r: ['#96644c', '#85573f'] },
   'co-xanh': { w: ['#f9f2e2', '#f4ead4', '#fbf7ec'], m: 'M', r: ['#5d6870', '#6b7478'] }, 'cha-la': { w: ['#f7efe0', '#fbf6ec', '#f0e4cf'], m: 'N', r: ['#8c6450', '#a07058'] },
   'sao-bien': { w: ['#fbf6ea', '#f3ecdc', '#ffffff'], m: 'M', r: ['#55616b', '#64707a'] }, 'kinh-do': { w: ['#f5ecd8', '#efe2c6', '#faf4e6'], m: 'M', r: ['#4a545c', '#566068'] }, 'pho-bien': { w: ['#ffffff', '#f6f1e6'], m: 'M', r: ['#59646d'] },
-  kt: { w: ['#f6e6d2', '#ecd5ba', '#fbf1e2', '#e2c8aa'], s: 'S', h: 6.5 }, lhk: { w: ['#fbf1dc', '#f6e7ca', '#fff8ea'], m: 'M', r: ['#4d565e', '#5a646c'] }, ven: { w: ['#f3d27a', '#e9a06c', '#f4e7c8', '#a9cfe0', '#e7b9a4', '#f0c987', '#c9dcc4', '#f6efe0', '#d98f78', '#9fc1d9'], s: 'X', h: 6.4 }
+  kt: { w: ['#f6e6d2', '#ecd5ba', '#fbf1e2', '#e2c8aa'], s: 'S', h: 6.5 }, lhk: { w: ['#fbf1dc', '#f6e7ca', '#fff8ea'], m: 'M', r: ['#4d565e', '#5a646c'] }, ven: { w: ['#f3d27a', '#e9a06c', '#f4e7c8', '#a9cfe0', '#e7b9a4', '#f0c987', '#c9dcc4', '#f6efe0', '#d98f78', '#9fc1d9'], s: 'X', h: 6.4 },
+  // Ocean Park 3: f = mái bằng
+  'vinh-xanh': { w: ['#ffffff', '#faf7f0', '#f4f1ea'], m: 'M', r: ['#5a656e', '#6a747c'] }, 'dao-ngoc': { lw: 3.3, ld: 4.6, w: ['#fbf6ea', '#ffffff', '#f3ecdc'], m: 'M', r: ['#5b6a78', '#6d7a86'] },
+  'vinh-tay': { w: ['#f5e3b8', '#f0d8a4', '#f8eccf'], m: 'M', r: ['#4f5a62'] }, 'thoi-dai': { w: ['#f3dcae', '#efe0c0', '#f7ead0'], m: 'N', r: ['#85573f', '#96644c'] },
+  'anh-duong': { w: ['#ffffff', '#f2efe9', '#e9e2d6', '#dfe3e5'], m: 'M', f: 1, h: 5.5, r: ['#454f57', '#525c64'] }, 'thien-duong': { w: ['#ffffff', '#efe9df', '#e6ddcf', '#f6f3ee'], m: 'M', f: 1, h: 5.5, r: ['#4b555d'] }, bien: { w: ['#ffffff', '#eef1f2', '#e4e0d8', '#f4efe6'], m: 'M', f: 1, h: 5.3, r: ['#4b555d'] },
+  'fullton-edition': { w: ['#efe8dc', '#e3d8c8', '#f7f2ea'], m: 'M', r: ['#4a4f54', '#5a5f64'] }, 'fullton-regal': { w: ['#e9dfce', '#f3ecdf', '#dccfbb'], m: 'M', r: ['#4c443e', '#5d544c'] }
 };
 
 /* Dựng một phân khu từ các dãy [x, y, dài, rộng, góc, [[loại, dài]…] mặt trước, […] mặt sau] */
@@ -80,7 +85,7 @@ export function dung(z, ROWS, low, lo) {
             quad(...fr(p, q, f, .1, cao), N, band, e / 8, (e + c) / 8, 0, 1, co, .7);
             if (!doi) quad(...fr(q, p, b, .1, cao), NB, band, e / 8, (e + c) / 8, 0, 1, co, .7);
             let g = f, top = cao;
-            if (!K.s) { g = f - s * .62; top = cao + 1.2; const nn = [nx * s * .88, .47, nz * s * .88]; quad(...fr(p, q, f, cao, top, g), nn, K.m, e / 8, (e + c) / 8, 0, 1, [1, 1, 1]); }
+            if (!K.s && !K.f) { g = f - s * .62; top = cao + 1.2; const nn = [nx * s * .88, .47, nz * s * .88]; quad(...fr(p, q, f, cao, top, g), nn, K.m, e / 8, (e + c) / 8, 0, 1, [1, 1, 1]); }
             quad(...fr(p, q, g, top, top, b), [0, 1, 0], 'R', e / 8, (e + c) / 8, 0, 1, [1, 1, 1]);
             if (!low && !K.s && rnd() < .3) { const cw = (p + q) / 2, cv = b + (g - b) * .35, h2 = top + .75, hw = .42; const Q = [[cw - hw, cv - hw], [cw + hw, cv - hw], [cw + hw, cv + hw], [cw - hw, cv + hw]].map(v => { const m = P(v[0], v[1], 0); return [m[0], m[2]]; }); R.ring(Q, top, h2, [.86, .84, .8]); R.cap(Q, h2, [.62, .6, .57]); }
             // Đầu hồi và chỗ hai nhà lệch cao độ
@@ -103,14 +108,14 @@ export function dung(z, ROWS, low, lo) {
       }
     });
   });
-  // Biệt thự đơn lập Ngọc Trai: [x, y, góc]
+  // Biệt thự đơn lập Ngọc Trai, Đảo Ngọc: [x, y, góc]; lw, ld là bề ngang và chiều sâu nhà
   (lo || []).forEach(([x, y, a]) => {
-    const t = a * Math.PI / 180, ux = Math.cos(t), uz = Math.sin(t), nx = -uz, nz = ux, X = x - OX, Z = y - OY, w = 4.3, d = 3.7, H = 4.2 + rnd() * .3, co = W[rnd() * W.length | 0], rc = RC[rnd() * RC.length | 0].map(v => v * (.9 + rnd() * .2)), P = (u, v, h) => [X + ux * u + nx * v, h, Z + uz * u + nz * v], e = (rnd() * 4 | 0) / 4;
+    const t = a * Math.PI / 180, ux = Math.cos(t), uz = Math.sin(t), nx = -uz, nz = ux, X = x - OX, Z = y - OY, w = K.lw || 4.3, d = K.ld || 3.7, H = 4.2 + rnd() * .3, co = W[rnd() * W.length | 0], rc = RC[rnd() * RC.length | 0].map(v => v * (.9 + rnd() * .2)), P = (u, v, h) => [X + ux * u + nx * v, h, Z + uz * u + nz * v], e = (rnd() * 4 | 0) / 4;
     const S4 = [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]], NN = [[nx, 0, nz], [ux, 0, uz], [-nx, 0, -nz], [-ux, 0, -uz]];
     for (let i = 0; i < 4; i++) { const p = S4[i], q = S4[(i + 1) % 4]; quad(P(...p, .1), P(...q, .1), P(...q, H), P(...p, H), NN[i], i % 2 ? 'E' : 'V', e, e + .25, 0, 1, co, .74); }
     const ov = .25, T = H + 1.8, rl = .5, E4 = S4.map(([u, v]) => P(u + Math.sign(u) * ov, v + Math.sign(v) * ov, H)), G = P(-rl, 0, T), I = P(rl, 0, T), z8 = [0, 0, 0, 0, 0, 0, 0, 0];
     R.quad(E4[0], E4[1], I, G, [nx * .7, .7, nz * .7], z8, rc); R.quad(E4[2], E4[3], G, I, [-nx * .7, .7, -nz * .7], z8, rc); tri(E4[1], E4[2], I, [ux * .7, .7, uz * .7], rc); tri(E4[3], E4[0], G, [-ux * .7, .7, -uz * .7], rc);
-    if (!low) { const Q = (u0, u1, v0, v1) => [[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(v => { const m = P(v[0], v[1], 0); return [m[0], m[2]]; }), q = Q(w / 2, w / 2 + 1.1, -d / 2 + .3, d / 2 - .6); R.ring(q, .1, 1.9, co); R.cap(q, 1.9, [.8, .78, .73]); }
+    if (!low && !K.lw) { const Q = (u0, u1, v0, v1) => [[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(v => { const m = P(v[0], v[1], 0); return [m[0], m[2]]; }), q = Q(w / 2, w / 2 + 1.1, -d / 2 + .3, d / 2 - .6); R.ring(q, .1, 1.9, co); R.cap(q, 1.9, [.8, .78, .73]); }
   });
   return [F.build(), R.build()];
 }

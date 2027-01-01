@@ -1,5 +1,5 @@
 // Bộ dựng chung của các bản đồ 3D. Phần riêng từng khu (màu, ranh, góc nhìn, chữ) nằm ở khu.js trong thư mục của khu đó.
-// Đóng gói từ thư mục gốc, thay N bằng 1 hoặc 2:
+// Đóng gói từ thư mục gốc, thay N bằng 1, 2 hoặc 3:
 // npx esbuild ban-do-ocean-park-1/map.src.js --bundle --minify --format=iife --alias:khu=./ban-do-ocean-park-N/khu.js --outfile=ban-do-ocean-park-N/map.js
 import { Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, HemisphereLight, DirectionalLight, Mesh, MeshStandardMaterial, MeshBasicMaterial, Raycaster, Vector2, Vector3, RingGeometry, PlaneGeometry, InstancedMesh, Object3D, AdditiveBlending, ACESFilmicToneMapping, PCFShadowMap } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -78,7 +78,7 @@ function update() {
     else if (!m.length) h = 'Chưa có tòa nào khớp. Anh/Chị nới khoảng giá hoặc bỏ lọc hướng nhìn.';
   }
   $('#hint').innerHTML = h; $('#hint').hidden = !h;
-  $('#list').innerHTML = f ? m.map(t => { const p = price(t), n = r ? nIn(t) : 0; return `<li><button type="button" data-toa="${t.k}"><b>${esc(t.n)}</b><span class="lp">${lab(p)}</span><small>${esc(D.z[t.z].e || D.z[t.z].n)}${r ? ` · ${t.l.length ? n + ' tin rao trong tầm' : 'chưa có tin riêng'}` : ''}</small></button></li>`; }).join('') : '';
+  $('#list').innerHTML = f ? m.map(t => { const p = price(t), n = r ? nIn(t) : 0; return `<li><button type="button" data-toa="${t.k}"><b>${esc(t.n)}</b><span class="lp">${lab(p)}</span><small>${esc(D.z[t.z].e || D.z[t.z].n)}${r ? ` · ${t.l.length ? n + ' tin rao trong tầm' : p && p[1] === 'k' ? 'khoảng tham khảo' : 'chưa có tin riêng'}` : ''}</small></button></li>`; }).join('') : '';
   $('#listbox').hidden = !f || !m.length;
   panel(); map && map.sync();
 }
@@ -93,7 +93,8 @@ function panel() {
   mini.innerHTML = `<b>${esc(t.n)}</b> ${lab(p)} <span>Xem ưu, nhược điểm ↓</span>`;
   const sib = CF.chung(z);
   const row = (k, n) => { const q = t.p[k]; if (!q) return `<tr><th>${n}</th><td colspan="2">Chưa có dữ liệu</td></tr>`;
-    return `<tr${k === st.type ? ' class="on"' : ''}><th>${n}</th><td><b>${lab(q)}</b></td><td>${vn(q[3]) === vn(q[4]) ? vn(q[3]) : vn(q[3]) + '–' + vn(q[4])} tỷ<small>${q[1] === 'o' ? q[2] + ' tin của tòa' : q[1] === 'z' ? q[2] + ' tin ' + sib : 'khoảng giá phân khu'}</small></td></tr>`; };
+    if (q[1] === 'k') return `<tr${k === st.type ? ' class="on"' : ''}><th>${n}</th><td><b>${lab(q)}</b></td><td><small>${esc(q[5] || 'khoảng tham khảo')}</small></td></tr>`;
+    return `<tr${k === st.type ? ' class="on"' : ''}><th>${n}</th><td><b>${lab(q)}</b></td><td>${vn(q[3]) === vn(q[4]) ? vn(q[3]) : vn(q[3]) + '–' + vn(q[4])} tỷ<small>${q[1] === 'o' ? q[2] + ' tin của tòa' : q[2] + ' tin ' + sib}</small></td></tr>`; };
   // Khu thấp tầng: khoảng giá rao từng loại, kèm số tin và thời điểm
   const rowK = (k, n) => { const q = t.p[k]; return q ? `<tr${k === st.type ? ' class="on"' : ''}><th>${n}</th><td colspan="2"><b>${lab(q)}</b><small>${esc(q[5] || '')}</small></td></tr>` : ''; };
   const ul = a => '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
@@ -103,7 +104,7 @@ function panel() {
   el.innerHTML = `<div class="ph1"><div><p class="eyebrow">${esc(z.e || z.n)}</p><h2>${esc(t.n)}</h2></div><button type="button" id="pclose" aria-label="Đóng">×</button></div>
   <p class="pmeta">${t.mo ? esc(t.mo) : `${t.f} tầng${t.u ? ` · ${t.u.toLocaleString('vi-VN')} căn` : ''}`} · ${esc(z.h)}</p>
   ${t.ap ? `<p class="warn">${esc(typeof t.ap === 'string' ? t.ap : 'Vị trí tòa này trên bản đồ là gần đúng: tài liệu em có chỉ rõ lô đất, chưa rõ tòa nào đứng trước, tòa nào đứng sau.')}</p>` : ''}
-  ${t.th ? `<table class="ptab ptk"><caption>Khoảng giá rao</caption><tbody>${CF.HANGTT.map(r => rowK(...r)).join('')}</tbody></table>` : `<table class="ptab"><caption>Giá rao trung bình</caption><tbody>${CF.HANG.map(r => row(...r)).join('')}</tbody></table>`}
+  ${t.th ? `<table class="ptab ptk"><caption>Khoảng ${CF.gia}</caption><tbody>${CF.HANGTT.map(r => rowK(...r)).join('')}</tbody></table>` : `<table class="ptab"><caption>${t.p.a && t.p.a[1] === 'k' ? 'Mức giá dự kiến' : 'Giá rao trung bình'}</caption><tbody>${CF.HANG.map(r => row(...r)).join('')}</tbody></table>`}
   ${z.gia ? `<p class="warn">${esc(z.gia)}</p>` : own || t.th ? '' : !t.p.a ? '<p class="warn">Chủ đầu tư chưa công bố tên tòa này nên em chưa gắn giá.</p>' : `<p class="warn">Dấu ≈: tòa này quá ít tin rao nên dùng số của ${sib}.</p>`}
   <h3>${t.th ? 'Vị trí' : 'Hướng nhìn'} ${t.vr === 2 ? '<span class="tag2">Hướng đẹp</span>' : ''}</h3><p>${esc(t.v)}${t.th ? '' : ` <small>${t.vs === 'r' ? 'Theo ghi chú trong tin rao.' : 'Suy từ vị trí trên bản đồ, chưa kiểm tại căn.'}</small>`}</p>
   ${t.eco ? `<p class="eco">${CF.chuEco} <button type="button" class="lk" data-goc="ecopark" data-tu="${t.k}">Xem thử hướng này về đêm</button></p>` : ''}
@@ -295,7 +296,7 @@ async function build3d() {
       // Đo cả loạt một lần, tránh bắt trình duyệt dàn lại trang 132 lần mỗi khi chọn tòa
       const A = Object.values(T); A.forEach(o => { o.w = o.e.offsetWidth; }); A.forEach(o => o.e.classList.add('nm')); A.forEach(o => { o.wm = o.e.offsetWidth; }); A.forEach(o => o.e.classList.remove('nm'));
       for (const g of Object.values(G)) { const L = filtering() ? g.L.filter(o => o.on) : g.L, ps = L.map(o => price(o.t)).filter(Boolean), v = ps.map(p => p[0]), a = Math.min(...v), b = Math.max(...v), ap = ps.length && ps.every(p => p[1] !== 'o') ? '≈' : ''; g.n = L.length;
-        g.e.className = 'gz' + (filtering() ? ' lit' : ''); g.e.innerHTML = `<u style="background:${STYLE[g.z][4]}"></u><i>${esc(CF.ten(D.z[g.z].n, W < 700))}</i><b>${g.L[0].t.th ? lab(price(g.L[0].t)) : ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() && !g.L[0].t.th ? `<small>${L.length} tòa</small>` : ''}`; }
+        g.e.className = 'gz' + (filtering() ? ' lit' : ''); g.e.innerHTML = `<u style="background:${STYLE[g.z][4]}"></u><i>${esc(CF.ten(D.z[g.z].n, W < 700))}</i><b>${g.L[0].t.th ? lab(price(g.L[0].t)) : ps.length && ps.every(p => p[1] === 'k') ? lab(['', 'k', 0, Math.min(...ps.map(p => p[3])), Math.max(...ps.map(p => p[4]))]) : ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() && !g.L[0].t.th ? `<small>${L.length} tòa</small>` : ''}`; }
       for (const g of Object.values(G)) { g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; }
       const s = T[st.sel]; ring.visible = !!s && !s.t.th; if (s) ring.position.set(s.a.x, 2, s.a.z); for (const o of Object.values(T)) if (o.vien) o.vien.visible = o === s; dirty = true;
     },

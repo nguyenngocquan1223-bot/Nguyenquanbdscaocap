@@ -2,9 +2,11 @@
 import { Mesh, MeshLambertMaterial, MeshBasicMaterial, CylinderGeometry, ConeGeometry, BoxGeometry, TorusGeometry, TubeGeometry, IcosahedronGeometry, SphereGeometry, PlaneGeometry, CatmullRomCurve3, Vector3, InstancedMesh, DoubleSide, Float32BufferAttribute } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { matnha, dung, ranh } from './nha.js';
+import * as O3 from './ocp3.js';
 
 const [OX, OY] = [600, 700], ECO = [-940, 50]; // Ecopark ở phía tây bắc, cách 4–5,5 km
 const rx = (x, y, a, L, W) => { const c = Math.cos(a), s = Math.sin(a); return [[-L / 2, W / 2], [L / 2, W / 2], [L / 2, -W / 2], [-L / 2, -W / 2]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]); };
+const trong = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
 const AV = -23 * Math.PI / 180; // hướng các dãy nhà
 // Nới một đa giác ra quanh tâm
 const noi = (P, d) => { const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]); return P.map(p => { const l = Math.hypot(p[0] - c[0], p[1] - c[1]); return [c[0] + (p[0] - c[0]) * (1 + d / l), c[1] + (p[1] - c[1]) * (1 + d / l)]; }); };
@@ -144,24 +146,24 @@ export const CF = {
   // Vùng quanh khu: Ocean Park 3, Ecopark, sông Bắc Hưng Hải, sông Hồng
   xq: {
     tam: [600, 660], vanh: [640, 470], mep: () => false,
-    out: ext => { const V35 = [[-1448, 804], [-696, 711], [18, 520]], E2 = [[832, 269], [900, 218], [975, 145], [1093, 39], [1192, -46], [1260, -527], [1700, -2600]]; return [[16, ext(V35, 2600)], [16, E2], [11, [[534, 420], [505, 350], [452, 222], [330, -72], [300, -160]]], [8, [[1156, 960], [1320, 1010], [1900, 1180], [3600, 1500]]], [7, [[270, 428], [255, 392], [215, 250], [150, 60]]]]; },
+    out: ext => { const V35 = [[-1448, 804], [-696, 711], [18, 520]], E2 = [[832, 269], [900, 218], [975, 145], [1093, 39], [1196, -54]], QL5 = [[-3266, -3622], [-1295, -2382], [-752, -2152], [358, -1302], [700, -777], [924, -601], [957, -559], [1017, -428], [1207, -31], [1287, 122], [1634, 498], [2145, 828], [3160, 1274], [4634, 1978]]; return [[14, QL5], [16, ext(V35, 2600)], [16, E2], [11, [[534, 420], [505, 350], [452, 222], [330, -72], [300, -160]]], [8, [[1156, 960], [1320, 1010], [1900, 1180], [3600, 1500]]]]; },
     river: [[-4700, -4300], [-3568, -3041], [-2939, -1873], [-2222, -1335], [-1640, -796], [-2313, 372], [-2582, 998], [-2300, 2200], [-2041, 3779], [-1900, 5200]],
-    canal: [[-3600, -300], [-1844, -448], [-1448, -503], [-1260, -418], [-1072, -362], [-854, -333], [-577, -378], [-340, -380], [-120, -260], [15, -160], [149, -151], [303, -132], [507, -91], [597, -108], [640, -162], [701, -170], [777, -110], [889, 8], [1014, 152], [1151, 310], [1289, 454], [1420, 760], [1581, 1053], [2100, 1900], [3000, 3400]],
-    lanes: [[[-775, 443], [-696, 711], [-563, 1053], [-300, 1900], [-200, 3600]], [[1007, -527], [1185, -345], [1492, -22], [1616, 130], [1789, 289], [1967, 423], [2145, 530], [2489, 681], [4600, 1500]], [[1007, -527], [600, -1100], [-200, -1700], [-1400, -2500]], [[-1260, -418], [-1100, 300], [-900, 760]], [[1040, 742], [1300, 700], [1616, 560], [1967, 423]], [[345, 1090], [420, 1500], [380, 2300], [700, 3600]], [[880, 1098], [1050, 1400], [1600, 1900]]],
+    canal: [[-1916, -292], [-1420, -295], [-1302, -276], [-1176, -212], [-1053, -155], [-917, -136], [-848, -130], [-715, -151], [-574, -178], [-444, -202], [-320, -242], [-255, -270], [-181, -262], [-159, -194], [-130, -148], [7, -167], [80, -152], [216, -149], [285, -146], [354, -132], [425, -116], [493, -105], [558, -107], [615, -141], [680, -167], [747, -142], [805, -97], [855, -48], [905, -3], [960, 47], [1007, 98], [1044, 157], [1138, 258], [1239, 354], [1322, 470], [1353, 606], [1389, 735], [1456, 851], [1529, 962], [1684, 1228], [2100, 1900], [3000, 3400]], // tim sông Bắc Hưng Hải theo OpenStreetMap
+    lanes: [[[-775, 443], [-696, 711], [-563, 1053], [-300, 1900], [-200, 3600]], [[-1260, -418], [-1100, 300], [-900, 760]], [[1040, 742], [1300, 700], [1574, 508]], [[345, 1090], [420, 1500], [380, 2300], [700, 3600]], [[880, 1098], [1050, 1400], [1600, 1900]]],
     lang: [[-110, 640, 120], [-60, 860, 125], [40, 1010, 120], [-250, 760, 130], [180, 1180, 120], [420, 1230, 120], [700, 1230, 125], [960, 1190, 120], [1180, 1110, 105], [1130, 760, 110], [1160, 560, 110], [1080, 420, 95], [1030, 300, 90], [1300, 880, 120], [-130, 380, 110], [-260, 520, 110], [1290, 640, 100], [1180, 180, 100]],
     thua: (x, y) => x > -300 && x < 1100 && y > -500 && y < 480, // chừa chỗ cho Ocean Park 3
     ecoCum: [[-250, -170, 6], [-120, -250, 5], [40, -190, 6], [170, -80, 6], [250, 60, 5], [120, 110, 5], [-40, 20, 5], [-190, 60, 5], [60, 230, 5], [200, 240, 4], [-120, 210, 4]],
     den: [-260, 900, 90, 380], quang: [[ECO[0] - 200, ECO[1], 1150, 160], [-1900, -2200, 3000, 460]],
-    cum: OP3().thap,
-    ve({ g, k, X, Y, P, det, rnd, pick }) {
-      const q = OP3(); P(q.ranh, 1); g.fillStyle = '#9fa08a'; g.fill(); q.cong.forEach(p => { P(p, 1); g.fillStyle = '#7f9d58'; g.fill(); }); q.nuoc.forEach(p => { P(p, 1); g.fillStyle = '#4f97a5'; g.fill(); });
-      if (det) q.day.forEach(([x, y, L, a]) => { g.save(); g.translate(X(x), Y(y)); g.rotate(a); g.fillStyle = '#c9c2b2'; g.fillRect(-(L / 2 + 1.5) * k, -6 * k, (L + 3) * k, 12 * k); g.fillStyle = '#7b9159'; g.fillRect(-L / 2 * k, -4.6 * k, L * k, 9.2 * k); g.restore(); });
+    cum: O3.THAP, tranh: (x, y) => O3.RANH.some(P => trong(P, x, y)),
+    ve({ g, k, X, Y, P, det }) {
+      const to = (p, c) => { P(p, 1); g.fillStyle = c; g.fill(); }; O3.RANH.forEach(p => to(p, '#8f9484')); O3.NUOC.forEach(p => to(p, '#4f97a5'));
+      if (det) O3.DAY.forEach(([x, y, L, W, a]) => { g.save(); g.translate(X(x), Y(y)); g.rotate(a * Math.PI / 180); g.fillStyle = '#c9c2b2'; g.fillRect(-(L / 2 + 1.2) * k, -(W / 2 + 1.2) * k, (L + 2.4) * k, (W + 2.4) * k); g.restore(); });
     },
-    veDem({ g, k, X, Y, rnd, pick }) { OP3().day.forEach(([x, y, L, a]) => { const c = Math.cos(a), s = Math.sin(a); for (let u = -L / 2; u < L / 2; u += 5) for (const v of [-6, 6]) { if (rnd() < .45) continue; g.globalAlpha = .4 + rnd() * .5; g.fillStyle = pick(['#ffca7a', '#ffb65c', '#ffe2b0']); g.fillRect(X(x + u * c - v * s), Y(y + u * s + v * c), Math.max(1, 1.5 * k), Math.max(1, 1.5 * k)); } }); g.globalAlpha = 1; },
+    veDem({ g, k, X, Y, rnd, pick }) { O3.DAY.forEach(([x, y, L, W, d]) => { const a = d * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); for (let u = -L / 2; u < L / 2; u += 5) for (const v of [-6, 6]) { if (rnd() < .45) continue; g.globalAlpha = .4 + rnd() * .5; g.fillStyle = pick(['#ffca7a', '#ffb65c', '#ffe2b0']); g.fillRect(X(x + u * c - v * s), Y(y + u * s + v * c), Math.max(1, 1.5 * k), Math.max(1, 1.5 * k)); } }); g.globalAlpha = 1; },
     them({ S, night, low, rnd, o3, cT }) {
       // Dãy nhà Ocean Park 3: khối dài thân kem, mái xám
-      const D = OP3().day, g = new BoxGeometry(1, 1, 1).translate(0, .5, 0), n = g.attributes.normal, C = []; for (let i = 0; i < n.count; i++) { const t = n.getY(i) > .5 ? [.42, .44, .47] : [.95, .92, .86]; C.push(...t); } g.setAttribute('color', new Float32BufferAttribute(C, 3));
-      const m = new MeshLambertMaterial({ vertexColors: true, emissive: 0xffa860, emissiveIntensity: 0 }); night.push([m, 'emissiveIntensity', 0, .03]); const I = new InstancedMesh(g, m, D.length); D.forEach(([x, y, L, a], i) => { o3.position.set(x - OX, -.6, y - OY); o3.rotation.set(0, -a, 0); o3.scale.set(L, 5.6 + rnd() * .8, 7.4); o3.updateMatrix(); I.setMatrixAt(i, o3.matrix); I.setColorAt(i, cT.set(['#ffffff', '#fbf3e6', '#f4eadc', '#eef0f0'][rnd() * 4 | 0])); }); I.castShadow = !low; S.add(I);
+      const D = O3.DAY, g = new BoxGeometry(1, 1, 1).translate(0, .5, 0), n = g.attributes.normal, C = []; for (let i = 0; i < n.count; i++) { const t = n.getY(i) > .5 ? [.42, .44, .47] : [.95, .92, .86]; C.push(...t); } g.setAttribute('color', new Float32BufferAttribute(C, 3));
+      const m = new MeshLambertMaterial({ vertexColors: true, emissive: 0xffa860, emissiveIntensity: 0 }); night.push([m, 'emissiveIntensity', 0, .03]); const I = new InstancedMesh(g, m, D.length); D.forEach(([x, y, L, W, a], i) => { o3.position.set(x - OX, -.6, y - OY); o3.rotation.set(0, -a * Math.PI / 180, 0); o3.scale.set(L, 5.6 + rnd() * .8, W); o3.updateMatrix(); I.setMatrixAt(i, o3.matrix); I.setColorAt(i, cT.set(['#ffffff', '#fbf3e6', '#f4eadc', '#eef0f0'][rnd() * 4 | 0])); }); I.castShadow = !low; S.add(I);
     }
   },
   TYPES: { a: 'mọi loại', 0: 'Studio', 1: '1PN và 1PN+1', 2: '2PN và 2PN+1', 3: '3PN trở lên', lk: 'liền kề', sh: 'shophouse', bt: 'biệt thự' },
@@ -181,15 +183,3 @@ export const CF = {
   matnha: (t, low) => matnha(low),
   khoinha(t, D, low) { const E = D.env, z = t.z, [f, r] = dung(z, [...(E.kn[z] || []), ...(z === 'san-ho' ? E.kn['pho-bien'] || [] : [])], low, z === 'ngoc-trai' ? E.nt : null), [h, v] = ranh(E.ranh[z]); return [f, r, 7.5, [], h, v]; }
 };
-
-/* Ocean Park 3 ở phía bắc Vành đai 3.5: đặt đúng vị trí, hình khối là minh họa */
-var op3;
-function OP3() {
-  if (op3) return op3;
-  let sd = 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, inP = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
-  const ranh3 = [[153, -61], [315, -108], [519, -71], [628, -75], [690, -60], [700, 10], [619, 27], [811, 77], [954, 241], [840, 285], [812, 236], [690, 292], [520, 362], [449, 434], [334, 405], [251, 160], [162, 113]], cong = [[[482, 146], [572, 116], [633, 265], [548, 314]], [[300, -95], [360, -96], [390, -40], [330, -30]]], nuoc = [[[505, 160], [560, 142], [606, 250], [560, 282]], [[312, -84], [345, -86], [366, -52], [336, -46]], [[655, 20], [668, -40], [690, -52], [692, 4]]];
-  const day = [], rai = (P, L, hg, dg, tru = []) => { const a = AV, c = Math.cos(a), s = Math.sin(a), xs = P.map(v => v[0]), ys = P.map(v => v[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2; for (let i = -40; i <= 40; i++) for (let j = -16; j <= 16; j++) { const u = j * (L + 7), v = i * hg, x = cx + u * c - v * s, y = cy + u * s + v * c, ok = (px, py) => inP(P, px, py) && !tru.some(t => inP(t, px, py)); if (ok(x, y) && ok(x - c * L * .45, y - s * L * .45) && ok(x + c * L * .45, y + s * L * .45)) day.push([x, y, L * (.92 + rnd() * .1), a]); } };
-  rai(ranh3, 44, 13.5, 0, cong);
-  const thap = [[610, 190, 50, .3], [640, 215, 50, 1.2], [666, 178, 50, .8], [742, 120, 52, .4], [772, 142, 52, 1.1], [800, 176, 52, .5], [560, 20, 46, .9], [590, 42, 46, .2]];
-  return op3 = { ranh: ranh3, cong, nuoc, day, thap };
-}

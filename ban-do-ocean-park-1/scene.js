@@ -126,7 +126,7 @@ export async function world(S, R, D, low, nap) {
   const E = D.env, water = E.water.map(([k, p, h]) => [k, spline(p), (h || []).map(q => spline(q))]), roads = E.roads.map(([w, p]) => [w, spline(p, false)]).sort((a, b) => a[0] - b[0]), hw = spline(E.hw, false);
   const night = []; // [đối tượng, thuộc tính, ngày, đêm]
   /* 1. Mặt đất */
-  const GW = low ? 2048 : 4096, k = GW / RW, GH = Math.round(RH * k), [gc, g] = mkc(GW, GH);
+  const GW = Math.round(Math.min(low ? 2048 : 4096, Math.sqrt((low ? 3.38e6 : 13.5e6) * RW / RH))), k = GW / RW, GH = Math.round(RH * k), [gc, g] = mkc(GW, GH);
   const X = x => (x - RX) * k, Y = y => (y - RY) * k;
   const path = (c, P, close) => { c.beginPath(); P.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); if (close) c.closePath(); };
   const blot = (c, n, cols, a, r0, r1) => { for (let i = 0; i < n; i++) { c.globalAlpha = a * (.4 + rnd() * .6); c.fillStyle = cols[rnd() * cols.length | 0]; c.beginPath(); c.ellipse(rnd() * GW, rnd() * GH, (r0 + rnd() * (r1 - r0)) * k, (r0 + rnd() * (r1 - r0)) * k * .6, rnd() * 3, 0, 7); c.fill(); } c.globalAlpha = 1; };
@@ -255,11 +255,11 @@ export async function world(S, R, D, low, nap) {
   /* 8. Trời: bản ngày và bản chạng vạng */
   // Mây khối ban ngày; vệt mây hồng lúc hoàng hôn (theo ảnh hồ Ngọc Trai)
   const sky = (st, day) => { const [c, x] = mkc(2048, 1024), q2 = x.createLinearGradient(0, 0, 0, 1024); st.forEach(([a, b]) => q2.addColorStop(a, b)); x.fillStyle = q2; x.fillRect(0, 0, 2048, 1024);
-    const puff = (X2, Y2, r, sy, co, al) => { x.save(); x.translate(X2, Y2); x.scale(1, sy); const z = x.createRadialGradient(0, 0, 0, 0, 0, r); z.addColorStop(0, `rgba(${co},${al})`); z.addColorStop(1, `rgba(${co},0)`); x.fillStyle = z; x.fillRect(-r, -r, 2 * r, 2 * r); x.restore(); };
+    const puff = (X0, Y2, r, sy, co, al) => { for (const X2 of [X0, X0 - 2048, X0 + 2048]) { if (X2 + r < 0 || X2 - r > 2048) continue; x.save(); x.translate(X2, Y2); x.scale(1, sy); const z = x.createRadialGradient(0, 0, 0, 0, 0, r); z.addColorStop(0, `rgba(${co},${al})`); z.addColorStop(1, `rgba(${co},0)`); x.fillStyle = z; x.fillRect(-r, -r, 2 * r, 2 * r); x.restore(); } }; // vẽ cả phần tràn qua mép, để hai mép ảnh trời khớp nhau
     const glow = (X2, Y2, r, a) => puff(X2, Y2, r, .7, day ? '255,244,214' : '255,170,90', a); glow(600, day ? 380 : 505, 420, day ? .5 : .45);
     if (day) for (let i = 0; i < 44; i++) { const cx = rnd() * 2048, cy = 395 + rnd() * 88, k3 = .35 + (490 - cy) / 130; for (let j = 0; j < 16; j++) { const u = rnd() - .5; puff(cx + u * 150 * k3, cy - (1 - u * u * 4) * rnd() * 26 * k3, (9 + rnd() * 17) * k3, .75, '255,255,255', .3); } puff(cx, cy + 5 * k3, 62 * k3, .16, '150,172,196', .22); }
     else for (let i = 0; i < 70; i++) { const cx = rnd() * 2048, cy = 300 + rnd() * 190; for (let j = 0; j < 7; j++) puff(cx + (rnd() - .5) * 260, cy + (rnd() - .5) * 16, 60 + rnd() * 90, .13, ['120,130,175', '170,140,160', '90,105,155', '210,160,140'][rnd() * 4 | 0], .1); }
-    return tex(c); };
+    const t = tex(c); t.wrapS = RepeatWrapping; return t; };
   const sg = new SphereGeometry(4200, 32, 24), s1 = new Mesh(sg, new MeshBasicMaterial({ map: sky([[0, '#1f66b4'], [.34, '#3f8fd6'], [.43, '#7fbbea'], [.485, '#d6e8f2'], [.5, '#f3ead8'], [1, '#b9c7a6']], 1), side: BackSide, fog: false, toneMapped: false, depthWrite: false })), s2 = new Mesh(sg, new MeshBasicMaterial({ map: sky([[0, '#0a1230'], [.25, '#14234c'], [.4, '#16254e'], [.455, '#243566'], [.482, '#4d5682'], [.499, '#bd8870'], [.506, '#46506f'], [1, '#141d38']]), side: BackSide, fog: false, toneMapped: false, transparent: true, opacity: 0, depthWrite: false }));
   s1.renderOrder = -2; s2.renderOrder = -1; S.add(s1, s2); night.push([s2.material, 'opacity', 0, 1]);
   const es = new Scene(); es.add(new Mesh(sg, s1.material)); const pm = new PMREMGenerator(R); const e1 = pm.fromScene(es, 0, 1, 9000).texture, es2 = new Scene(), mm = new MeshBasicMaterial({ map: s2.material.map, side: BackSide }); es2.add(new Mesh(sg, mm)); const e2 = pm.fromScene(es2, 0, 1, 9000).texture; pm.dispose(); S.environment = e1;
