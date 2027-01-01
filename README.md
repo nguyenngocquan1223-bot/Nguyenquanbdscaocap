@@ -10,7 +10,10 @@ Website tĩnh của chuyên viên kinh doanh Nguyễn Ngọc Quân (hệ thống
 - `lumiere-springbay/`, `masteri-grand-coast/`: dự án của Masterise Homes tại Ocean Park 2
 - `lumiere-hanoi-seasons-garden/` (HSG), `lumiere-essence-peak/` (LEP), `lumiere-prime-hills/` (LPH), `masteri-era-landmark/` (MEL), `masteri-trinity-square/` (MTS), `lumiere-ocean-crest/` (LOC), `lumiere-orient-pearl/` (LOP): dự án Masterise Homes, mỗi tên kèm mã viết tắt
 - `masteri-waterfront/`, `masteri-lakeside/`, `the-senique/`, `the-sapphire/`, `the-zenpark/`, `the-pavilion/`, `the-zurich/`, `the-beverly/`, `the-london/`, `the-paris/`: các dự án căn hộ Vinhomes Ocean Park 1 đã bán hết, chỉ nhận chuyển nhượng và ký gửi. The Bayfront chưa mở bán nên chưa có trang
-- `ban-do-ocean-park-1/`: bản đồ 3D 66 tòa kèm giá rao trung bình. Dữ liệu ở `data.json` (giá từng tòa trong `p`, theo loại: `a` mọi loại, `0` Studio, `1`–`3` phòng ngủ; mỗi mục là [trung bình tỷ, nguồn, số tin, thấp nhất, cao nhất, triệu/m²]). Bảng giá dạng chữ trong `index.html` phải sửa cùng lúc. `map.js` đóng gói từ `map.src.js` và `scene.js` (cảnh 3D): `npm i three esbuild && npx esbuild map.src.js --bundle --minify --format=iife --outfile=map.js`
+- `ban-do-ocean-park-1/`: bản đồ 3D 66 tòa kèm giá rao trung bình và 5 nhà xe nổi. `ban-do-ocean-park-2/`: bản đồ 3D 33 tòa căn hộ và 9 phân khu thấp tầng. Hai bản đồ dùng chung bộ dựng `map.src.js`, `scene.js`, `noikhu.js`, `xungquanh.js` trong `ban-do-ocean-park-1/`; phần riêng từng khu (màu tòa, ranh, góc nhìn, chữ) ở `khu.js` của mỗi thư mục, Ocean Park 2 có thêm `nha.js` dựng nhà thấp tầng.
+  - Dữ liệu ở `data.json`: giá trong `p` theo loại (`a` mọi loại, `0` Studio, `1`–`3` phòng ngủ, `lk` liền kề, `sh` shophouse, `bt` biệt thự), mỗi mục là [trung bình tỷ, nguồn, số tin, thấp nhất, cao nhất, triệu/m² hoặc ghi chú]. Đổi giá thì sửa cùng lúc bảng chữ, ngày cập nhật và mục "Giá này tính thế nào" trong `index.html`, rồi chụp lại `og.jpg` vì ảnh có in giá.
+  - Link mở thẳng: `?toa=PR2` (một tòa hoặc phân khu), `?goc=ecopark` (một góc nhìn: Ocean Park 1 có `ho`, `bien`, `ecopark`; Ocean Park 2 có `song`, `ngoc`, `empire`, `kinhdo`, `venice`, `ecopark`).
+  - Đóng gói từ thư mục gốc, N là 1 hoặc 2, sửa phần dùng chung thì đóng gói cả hai: `npm i three esbuild && npx esbuild ban-do-ocean-park-1/map.src.js --bundle --minify --format=iife --alias:khu=./ban-do-ocean-park-N/khu.js --outfile=ban-do-ocean-park-N/map.js`
 
 Ảnh lấy từ tài liệu chủ đầu tư, xuất ở kích thước gốc, không phóng to.
 Triển khai: Netlify, nhánh `main`, không cần lệnh build, thư mục publish là thư mục gốc.
@@ -30,6 +33,8 @@ Triển khai: Netlify, nhánh `main`, không cần lệnh build, thư mục publ
   Mọi phương án có ô giá đều hiện thanh "Đóng bao nhiêu, vào lúc nào".
 - `layout.js`: nút chọn tòa/tầng (`.mbt`) và chọn loại căn (`.ut`), dùng ở LEP, HSG, LOC, LOP, LSB, MGC; kiểu dáng ở cuối `site.css`. Khi đổi `src` của ảnh có `srcset` phải bỏ `srcset`, nếu không ảnh không đổi.
 - Dự án đã bán hết (LPH, MTS, LOP, SpringBay, MGC, MEL): bỏ khối chính sách, thay bằng mục `#chuyen-nhuong`; trang chủ gắn nhãn `.sold`.
+- Danh sách dự án ở trang chủ: mỗi thẻ `.pcard` có `data-tt` (`ban` đang bán, `sap` sắp mở bán, `cn` đã bán hết) và nằm đúng nhóm; dự án vừa bán hết thì đổi `data-tt="cn"`, thêm nhãn `.sold` và chuyển thẻ xuống `.cards.nho`. Số đếm trên nút tự tính. Link lọc sẵn: `/?tinh-trang=ban#du-an`.
+- Bộ ảnh `.gal`: phối cảnh tự cắt cùng tỷ lệ; bản vẽ, layout phải thêm lớp `bv` (cả bộ hoặc từng `figure`) để không bị cắt. Trên điện thoại từ 3 ảnh trở lên thành hàng vuốt ngang.
 - Ảnh chuyên viên: `quan-chan-dung.webp` (đầu trang chủ), `quan-vinh-danh.webp` (mục Về tôi), `quan-avatar.webp` (thẻ liên hệ mọi trang).
 - Ảnh rộng có thêm bản `-960.webp` cho điện thoại, khai báo trong `srcset` (`sizes` cho điện thoại cố ý để nhỏ hơn thật để máy nét cao vẫn lấy bản 960). Khi thay ảnh gốc phải tạo lại bản này; ảnh `.webp` được trình duyệt giữ 7 ngày nên thay ảnh thì đặt tên file mới.
 - Dữ liệu cấu trúc (`application/ld+json`) nằm trong `<head>` từng trang; sửa mục Hỏi đáp thì sửa cả ở đó.
