@@ -180,9 +180,14 @@
     var w = innerWidth, t = Math.min(img.naturalWidth, w * 3.2);
     return w <= 860 ? Math.max(t, w * 1.8) : t;
   }
+  // Ảnh dẹt hoặc hẹp hơn màn hình vẫn nằm giữa khi phóng to, không nhảy lên mép trên.
+  function giua() {
+    img.style.marginTop = Math.max(0, (innerHeight - img.offsetHeight) / 2) + "px";
+    img.style.marginLeft = Math.max(0, (innerWidth - img.offsetWidth) / 2) + "px";
+  }
+  function bo() { lb.classList.remove("zoom"); img.style.width = img.style.marginTop = img.style.marginLeft = ""; }
   function reset() {
-    lb.classList.remove("zoom");
-    img.style.width = "";
+    bo();
     var can = img.naturalWidth > 0 && big() > img.getBoundingClientRect().width * 1.25;
     img.classList.toggle("can-zoom", can);
     hint.hidden = !can;
@@ -194,13 +199,15 @@
     if (!img.classList.contains("can-zoom")) return;
     var r = img.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
     lb.classList.add("zoom");
-    img.style.width = big() + "px";
+    img.style.width = big() + "px"; giua();
     lb.scrollLeft = fx * img.offsetWidth - innerWidth / 2;
     lb.scrollTop = fy * img.offsetHeight - innerHeight / 2;
     hint.textContent = matchMedia("(pointer: coarse)").matches ? "Kéo để xem, chạm để thu nhỏ" : "Cuộn để xem, bấm để thu nhỏ";
     setTimeout(function () { if (lb.classList.contains("zoom")) hint.hidden = true; }, 2500);
   });
-  new MutationObserver(function () { if (lb.hidden) { lb.classList.remove("zoom"); img.style.width = ""; hint.hidden = true; } })
+  // Đang phóng to mà chạm vào nền thì thu nhỏ trước, chưa đóng ảnh.
+  lb.addEventListener("click", function (e) { if (e.target === lb && lb.classList.contains("zoom")) { e.stopImmediatePropagation(); reset(); } }, true);
+  new MutationObserver(function () { if (lb.hidden) { bo(); hint.hidden = true; } })
     .observe(lb, { attributes: true, attributeFilter: ["hidden"] });
 })();
 
