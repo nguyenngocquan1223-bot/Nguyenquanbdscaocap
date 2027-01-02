@@ -1,6 +1,7 @@
 // Nhà thấp tầng Ocean Park 2 và Ocean Park 3: liền kề, shophouse, song lập, đơn lập dựng theo từng dãy trên tổng mặt bằng.
 // Mặt tiền vẽ bằng canvas, gom vào một tấm ảnh dùng chung cho mọi phân khu nên nhẹ máy.
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Color, ShapeUtils, Vector2 } from 'three';
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Color, ShapeUtils, Vector2, Vector3, Mesh, DoubleSide, SphereGeometry, ConeGeometry, TubeGeometry, CatmullRomCurve3 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Geo, OX, OY, inP } from '../ban-do-ocean-park-1/scene.js';
 
 let seed = 19; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -127,4 +128,38 @@ export function ranh(P) {
   q.forEach((p, i) => { const n = q[(i + 1) % q.length], dx = n[0] - p[0], dz = n[1] - p[1], l = Math.hypot(dx, dz), ox = -dz / l, oz = dx / l, w = ar > 0 ? 1.5 : -1.5; V.quad([p[0], .55, p[1]], [n[0], .55, n[1]], [n[0] + ox * w, .55, n[1] + oz * w], [p[0] + ox * w, .55, p[1] + oz * w], [0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1]); V.quad([p[0], .1, p[1]], [n[0], .1, n[1]], [n[0], 2.2, n[1]], [p[0], 2.2, p[1]], [ox, 0, oz], [0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1]); });
   return [H.build(), V.build()];
 }
+// Cầu đi bộ Đông Tây nối The Venice với K-Town, dựng theo ảnh chụp: hai cổng tháp đôi tường gạch đỏ viền kem, mái chuông xanh đậm, dây treo đỏ.
+// a, b là tâm hai cổng, a ở phía The Venice. Vị trí, hướng và chiều dài theo ảnh vệ tinh.
+export function cauDongTay({ S, low, night, mat, box }, [a, b]) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), t = Math.atan2(dz, dx), c = dx / l, s = dz / l, W = 3.5, H = 2.9, R = 3.85, V = new Geo(), K = {}, KEM = '#f0e8d8', DO = '#b5382f', DA = '#d3cab9';
+  const mau = h => K[h] || (K[h] = col(h)), at = (u, v) => [a[0] + c * u - s * v - OX, a[1] + s * u + c * v - OY], cao = u => H + .7 * Math.sin(Math.PI * Math.max(0, Math.min(1, u / l)));
+  const B = (u, v, L, w, y0, y1, m, n) => box(V, V, ...at(u, v), t, L, w, y0, y1, mau(m), mau(n || m));
+  const tru = (P, y0, y1, m, n) => { const Q = P.map(p => at(...p)); V.ring(Q, y0, y1, mau(m)); V.cap(Q, y1, mau(n || m)); }, tron = (u, v, r, n = 8) => Array.from({ length: n }, (_, i) => [u + r * Math.cos((i + .5) / n * 6.2832), v + r * Math.sin((i + .5) / n * 6.2832)]);
+  // Mặt cầu, lan can, dải màu ở mép, bồn cây giữa cầu, trụ ở dải phân cách
+  const n = low ? 7 : 12, day = u => cao(l / 2) + .9 + (H + 4.9 - cao(l / 2) - .9) * (2 * u / l - 1) ** 2;
+  for (let i = 0; i < n; i++) { const u = (i + .5) / n * l, h = cao(u), d = l / n + .06; B(u, 0, d, W * 2, h - .7, h, DO, DA); for (const o of [-1, 1]) { B(u, o * (W - .12), d, .24, h, h + .6, KEM); B(u, o * (W + .05), d, .14, h - .5, h - .08, ['#d8463a', '#efb73a', '#3d8cc0', '#5aa75c', '#e0793a'][i % 5]); if (u > 2 && u < l - 2) B(u, o * (W + .22), .1, .1, h, day(u), DO); } if (i && i < n - 1) B(u, 0, d * .72, 1.7, h, h + .5, KEM, '#6f8f45'); }
+  B(l / 2, 0, 1.5, 3.2, 0, H, DA);
+  const mai = [], kim = [];
+  for (const u of [0, l]) {
+    for (const o of [-1, 1]) { const v = o * (R + 1.4);
+      B(u, v, 3.5, 3.5, 0, H, KEM); B(u, v, 2.8, 2.8, H, H + 5, DO); for (const i of [-1, 1]) for (const j of [-1, 1]) B(u + i * 1.25, v + j * 1.25, .8, .8, H, H + 5, KEM);
+      for (const k of [-1, 1]) for (const [x, z, L, w] of [[u + k * 1.42, v, .1, 1], [u, v + k * 1.42, 1, .1]]) { B(x, z, L, w, H + .2, H + 2.1, KEM); B(x + (L < w ? k * .05 : 0), z + (L < w ? 0 : k * .05), L * .64, w * .64, H + .2, H + 1.9, '#3a4a52'); B(x, z, L, w * .9 + .01, H + 3.35, H + 4.45, KEM); }
+      B(u, v, 3.5, 3.5, H + 2.5, H + 2.9, KEM); B(u, v, 3.8, 3.8, H + 5, H + 5.4, KEM); B(u, v, 3.5, 3.5, H + 5.4, H + 5.9, KEM, DA);
+      // Lầu chuông hai tầng, mái vòm, chóp vàng
+      tru(tron(u, v, 1.25), H + 5.9, H + 6.3, KEM); tru(tron(u, v, .98), H + 6.3, H + 7.7, DO); tru(tron(u, v, 1.22), H + 7.7, H + 8, KEM); tru(tron(u, v, .82), H + 8, H + 9.1, KEM); tru(tron(u, v, 1.02), H + 9.1, H + 9.35, KEM); if (!low) for (const [p, q] of tron(u, v, 1.02)) tru(tron(p, q, .16, 4), H + 6.3, H + 7.7, KEM);
+      const [x, z] = at(u, v); mai.push(new SphereGeometry(.92, low ? 8 : 14, low ? 4 : 7, 0, 6.2832, 0, 1.5708).scale(1, 1.3, 1).translate(x, H + 9.35, z)); kim.push(new ConeGeometry(.13, 1.9, 5).translate(x, H + 11.4, z)); }
+    // Vòm đỏ giữa hai tháp và lan can nối trên đỉnh
+    const N = low ? 8 : 16, P = Array.from({ length: N + 1 }, (_, i) => [R * Math.cos(Math.PI * i / N), H + .9 + 3.4 * Math.sin(Math.PI * i / N)]), D = 1.1, uv = [0, 0, 0, 0, 0, 0, 0, 0], p3 = (x, v, y) => { const [q, r] = at(x, v); return [q, y, r]; };
+    for (let i = 0; i < N; i++) { const [v1, y1] = P[i], [v2, y2] = P[i + 1]; for (const k of [-1, 1]) V.quad(p3(u + k * D, v1, y1), p3(u + k * D, v2, y2), p3(u + k * D, v2, H + 5), p3(u + k * D, v1, H + 5), [c * k, 0, s * k], uv, mau(DO)); const e = Math.hypot(v1 + v2, y1 + y2 - 2 * H - 1.8) || 1; V.quad(p3(u - D, v1, y1), p3(u - D, v2, y2), p3(u + D, v2, y2), p3(u + D, v1, y1), [s * (v1 + v2) / e, -(y1 + y2 - 2 * H - 1.8) / e, -c * (v1 + v2) / e], uv, mau('#8f2822')); }
+    B(u, 0, 2.5, R * 2, H + 5, H + 5.4, KEM); for (const k of [-1, 1]) B(u + k * 1.1, 0, .2, R * 2, H + 5.4, H + 5.9, KEM);
+  }
+  // Sân bán nguyệt phía K-Town, sân thẳng phía The Venice, mỗi bên hai cầu thang
+  const ban = r => Array.from({ length: 15 }, (_, i) => [l + 1 + r * Math.cos((i / 14 - .5) * Math.PI), r * Math.sin((i / 14 - .5) * Math.PI)]); tru(ban(5.2), 0, H - .5, DO); tru(ban(6.9), H - .5, H, KEM, DA); V.ring(ban(6.8).map(p => at(...p)), H, H + .6, mau(KEM)); ban(6.4).forEach((p, i) => i % 2 || tru(tron(...p, .3, 6), 0, H - .5, KEM));
+  B(-2.7, 0, 2.6, 12.6, 0, H, DO, DA); B(-3.9, 0, .2, 12.6, H, H + .6, KEM);
+  for (const [u, v0] of [[-2.7, 6.3], [l + 2.2, 6.9]]) for (const o of [-1, 1]) for (let k = 0; k < 5; k++) B(u, o * (v0 + .35 + k * .7), 2, .74, 0, H * (1 - (k + 1) / 6), KEM);
+  const lop = (g, p, k) => { const m = mat(low, { roughness: .7, emissive: 0xffb877, emissiveIntensity: 0, ...p }), e = new Mesh(g, m); night.push([m, 'emissiveIntensity', 0, k]); e.castShadow = e.receiveShadow = true; S.add(e); };
+  lop(V.build(), { vertexColors: true, side: DoubleSide }, .11); lop(mergeGeometries(mai), { color: 0x27476b, roughness: .4 }, .03); lop(mergeGeometries(kim), { color: 0xe0b85a }, .3);
+  for (const o of [-1, 1]) lop(new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => { const u = i / 12 * l, [x, z] = at(u, o * (W + .22)); return new Vector3(x, day(u), z); })), low ? 16 : 30, .15, 5), { color: 0xc0302b }, .1);
+}
+
 export { inP };

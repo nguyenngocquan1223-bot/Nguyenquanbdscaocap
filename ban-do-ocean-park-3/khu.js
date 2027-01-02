@@ -2,7 +2,7 @@
 // Cùng hệ với bản đồ Ocean Park 2, chỉ dời gốc: x3 = x2 + 66, y3 = y2 + 322.
 import { Mesh, MeshLambertMaterial, CylinderGeometry, ConeGeometry, BoxGeometry, TubeGeometry, IcosahedronGeometry, SphereGeometry, CatmullRomCurve3, Vector3, InstancedMesh, Float32BufferAttribute } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { matnha, dung, ranh } from '../ban-do-ocean-park-2/nha.js';
+import { matnha, dung, ranh, cauDongTay } from '../ban-do-ocean-park-2/nha.js';
 import * as O2 from './ocp2.js';
 
 const [OX, OY] = [600, 480], ECO = [-874, 372]; // Ecopark ở phía tây, cách khoảng 4–5 km
@@ -57,6 +57,7 @@ export const CF = {
     Object.entries(E.ranh).forEach(([z, p]) => { if (z !== 'dao-ngoc') { op(p, 1); o.fill(); } }); Object.values(E.nt).forEach(L => L.forEach(([x, y, a]) => { op(rect(x, y, a * RAD, 6.4, 7), 1); o.fill(); }));
     E.kn['dao-ngoc'].forEach(r => { op(rect(r[0], r[1], r[4] * RAD, r[2] + 2, r[3] + 2), 1); o.fill(); }); E.dno.forEach(([w, p]) => { op(p); o.lineWidth = w + 1.6; o.stroke(); }); E.dx.forEach(p => { op(p); o.lineWidth = 4; o.stroke(); });
     op(E.pb, 1); o.fill(); op(E.baixe, 1); o.fill(); op(E.qtv, 1); o.fill(); E.xuong.forEach(p => { op(p, 1); o.fill(); }); op(rect(...E.sanh.slice(0, 2), E.sanh[4] * RAD, E.sanh[2] + 8, E.sanh[3] + 8), 1); o.fill(); o.beginPath(); o.arc(E.vx[0] - CF.R[0], E.vx[1] - CF.R[1], 14, 0, 7); o.fill();
+    { const [a, b] = E.cauDT, l = Math.hypot(b[0] - a[0], b[1] - a[1]); op(rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0]), l + 17, 17), 1); o.fill(); }
   },
   cay({ add, scat, inP, rnd, low, tp, pp, free, along, E }) {
     const q = low ? .55 : 1, tha = (P, den, loai = tp, s0 = .7, ok = () => true) => { const xs = P.map(v => v[0]), ys = P.map(v => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), n = (x1 - x0) * (y1 - y0) * den * q; for (let i = 0; i < n; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (inP(P, x, y) && ok(x, y)) loai.push([x, y, s0 + rnd() * .55]); } };
@@ -84,7 +85,7 @@ export const CF = {
       inst(new ConeGeometry(1.15, .6, 8).translate(0, 1.5, 0), mat(low, { roughness: .8 }), O, (v, i, I) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, rnd() * 6, 0); o3.scale.setScalar(.9 + rnd() * .4); I.setColorAt(i, cT.set(['#c98f4e', '#b87d3f', '#ffffff', '#d8a765'][i % 4])); }); }
     // Cầu qua kênh The Venice, cầu đi bộ sang K-Town, cầu qua sông Bắc Hưng Hải
     const cau = (a, b, y0, w, c, tru) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), t = Math.atan2(dz, dx), N = tru ? 14 : 8; for (let i = 0; i < N; i++) { const u = (i + .5) / N, h = y0 * (tru ? Math.min(1, Math.sin(Math.PI * u) * 1.9) : Math.sin(Math.PI * u)) + .9, x = a[0] + dx * u, z = a[1] + dz * u; B(x, z, t, l / N + .25, w, h - .6, h, c, tru === 2 ? '#6a6f72' : '#efe9dc'); for (const o of [-1, 1]) B(x - Math.sin(t) * o * (w / 2 - .15), z + Math.cos(t) * o * (w / 2 - .15), t, l / N + .25, .25, h, h + .8, '#f3eddf'); if (tru && i % 3 === 1) B(x, z, t, .9, w * .7, 0, h - .6, '#cfc8b8'); } };
-    E.cauV.forEach(([a, b]) => cau(a, b, 1.5, 2.2, '#e8dcc4')); cau(...E.cauDT, 4.6, 4.6, '#c9b79a', 1); cau(...E.cauS, 2.2, 8, '#b9b5aa', 2);
+    E.cauV.forEach(([a, b]) => cau(a, b, 1.5, 2.2, '#e8dcc4')); cauDongTay({ S, low, night, mat, box }, E.cauDT); cau(...E.cauS, 2.2, 8, '#b9b5aa', 2);
     // Tháp đồng hồ cuối kênh The Venice
     { const [a, b] = E.dong, br = mat(low, { color: 0xb4553a, roughness: .8, emissive: 0xff9a4a, emissiveIntensity: 0 }), kem = mat(low, { color: 0xf2e6cf, roughness: .7, emissive: 0xffc06a, emissiveIntensity: 0 }); night.push([br, 'emissiveIntensity', 0, .28], [kem, 'emissiveIntensity', 0, .6]); put(new Mesh(new BoxGeometry(3.6, 17, 3.6), br), a, 8.5, b, .4); put(new Mesh(new BoxGeometry(4.2, 4, 4.2), kem), a, 19, b, .4); put(new Mesh(new BoxGeometry(4.8, .6, 4.8), kem), a, 21.2, b, .4); put(new Mesh(new ConeGeometry(3, 6, 4), mat(low, { color: 0x3f7f72, roughness: .7 })), a, 24.5, b, .4 + Math.PI / 4); }
     // Vinschool: hai khối tròn mái vườn ở phía đông
@@ -126,7 +127,6 @@ export const CF = {
   HANGTT: [['lk', 'Liền kề'], ['sh', 'Shophouse'], ['bt', 'Biệt thự']],
   gia: 'giá tham khảo', dv: 'nơi', khu2: true,
   chung: () => 'cả dự án',
-  chuEco: 'Căn tầng cao ở mặt tây có thể nhìn xa sang Ecopark, cách khoảng 4 km, đẹp nhất lúc lên đèn. Trước mặt là nhà thấp tầng và ruộng nên tầm nhìn thoáng, đổi lại mặt tây hứng nắng chiều.',
   ten: (n, hep) => n.replace(/^The /, '').replace('Masteri ', ''),
   bong: [560, 560], gh: [430, 640], toaEco: 'ME-V1',
   nha: (hep, tl) => hep ? [1480, [600, 440], [.12, .66, .74]] : [tl > 1.6 ? 860 : 930, [590, 480], [-.12, .52, .84]],
@@ -134,7 +134,7 @@ export const CF = {
   goc: { song: [[612, 760, 105], [610, 520, 4]], dao: [[300, 560, 120], [300, 340, 2]], masteri: [[235, 640, 110], [410, 570, 24]], venice: [[610, 800, 78], [730, 655, 4]], fullton: [[905, 70, 130], [800, -80, 4]] },
   land: ['paradise-bay', 'the-venice', 'ho-dao-ngoc', 'vinschool', 'k-town'],
   nkz: {},
-  marks: E => [['Ecopark, cách khoảng 4 km', E[0], E[1], 74, 2], ['Paradise Bay', 612, 512, 14, 1], ['Hồ Đảo Ngọc', 262, 352, 3], ['The Venice', 735, 655, 9, 1], ['Vinschool', 778, 394, 10], ['Ocean Park 2', 800, 900, 30, 1], ['Vành đai 3.5', 860, 618, 3, 1], ['Đại lộ Bốn Mùa', 515, 548, 3, 1], ['Đại lộ Hừng Đông', 520, 344, 3], ['Sông Bắc Hưng Hải', 480, 212, 3, 1], ['The CityOn, các giai đoạn sau', 830, 500, 3], ['Cầu Hừng Đông', 731, 152, 6], ['Quốc lộ 5', 1000, -265, 3, 1], ['Đường sắt Hà Nội – Hải Phòng', 905, -249, 3]],
+  marks: E => [['Ecopark, cách khoảng 4 km', E[0], E[1], 74, 2], ['Paradise Bay', 612, 512, 14, 1], ['Hồ Đảo Ngọc', 262, 352, 3], ['The Venice', 735, 655, 9, 1], ['Cầu đi bộ Đông Tây', 682, 716, 17], ['Vinschool', 778, 394, 10], ['Ocean Park 2', 800, 900, 30, 1], ['Vành đai 3.5', 860, 618, 3, 1], ['Đại lộ Bốn Mùa', 515, 548, 3, 1], ['Đại lộ Hừng Đông', 520, 344, 3], ['Sông Bắc Hưng Hải', 480, 212, 3, 1], ['The CityOn, các giai đoạn sau', 830, 500, 3], ['Cầu Hừng Đông', 731, 152, 6], ['Quốc lộ 5', 1000, -265, 3, 1], ['Đường sắt Hà Nội – Hải Phòng', 905, -249, 3]],
   matnha: (t, low) => matnha(low),
   khoinha(t, D, low) { const E = D.env, z = t.z, [f, r] = dung(z, E.kn[z] || [], low, E.nt[z]), [h, v] = ranh(E.ranh[z]); return [f, r, 7.5, [], h, v]; }
 };
