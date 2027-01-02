@@ -1,4 +1,4 @@
-// Vincom Mega Mall Ocean City, sân trước và ngã tư Vành đai 3.5 với Đại lộ Bốn Mùa, dùng chung cho bản đồ Ocean Park 2 và Ocean Park 3.
+// Vincom Mega Mall Ocean City, sân trước, ngã tư Vành đai 3.5 với Đại lộ Bốn Mùa và tòa văn phòng đang xây bên kia đường, dùng chung cho bản đồ Ocean Park 2 và Ocean Park 3.
 // Tọa độ theo bản đồ Ocean Park 2: viền tòa nhà và sân theo OpenStreetMap, mái, bồn cây và đường theo ảnh vệ tinh, mặt tiền theo ảnh chụp.
 // Bản đồ Ocean Park 3 cộng thêm [dx, dy].
 import { Mesh, MeshBasicMaterial, ShapeUtils, Vector2, DoubleSide } from 'three';
@@ -17,6 +17,9 @@ const PIN = [[486.8, 461.8, 11], [494, 462.1, 14.6], [502.2, 465, 14.6], [513.2,
 // Dãy shophouse hình chữ L ôm vườn sau trung tâm thương mại
 export const DAY = [[486.4, 502, 29, 5.2, 64, [[0, 29]], 0], [508.6, 509.8, 26.4, 5, -24, [[0, 26.4]], 0]];
 
+// Tòa văn phòng Vinhomes đang xây, ngay phía bắc điểm bắn pháo hoa: mặt bằng theo ảnh vệ tinh, cao chừng 20 m như trong ảnh chụp đêm 31/12/2025. Báo ghi khi xong cao 30 tầng
+const VP = [[506.5, 402], [481, 410], [472, 395.3], [491, 385.6]], CTR = [[509, 411.6], [482, 417], [469.8, 396], [490.8, 382.6], [513.5, 401]];
+
 const doi = (L, dx, dy) => L.map(p => [p[0] + dx, p[1] + dy]);
 // Đường song song cách tim đường o đơn vị
 const lech = (P, o) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * o, p[1] + (b[0] - a[0]) / l * o]; });
@@ -27,6 +30,7 @@ export function nen({ g, k, X, Y, path, fill, spline }, dx = 0, dy = 0) {
   // Sân lát đá, vòng lát quanh mặt kính, bồn cây
   const S = D(SAN), [cx, cy] = [X(517 + dx), Y(452 + dy)]; fill(S, '#dfd5c4'); g.save(); path(g, S, 1); g.clip(); g.strokeStyle = 'rgba(176,156,126,.5)'; g.lineWidth = .5 * k; for (const r of [15, 18.5, 22, 25.5]) { g.beginPath(); g.arc(cx, cy, r * k, 0, 7); g.stroke(); } g.restore(); path(g, S, 1); g.strokeStyle = '#c9bea9'; g.lineWidth = .7 * k; g.stroke();
   fill(D(BAIXE), '#7d8184'); fill(D(VUON), '#83a860'); fill(D([[494.5, 497], [501, 495.5], [505.4, 499.6], [502, 504.5], [496, 504]]), '#dccfae'); net(D([[488.6, 487.4], [493, 499], [498.4, 509.6]]), 1, '#e9e1cf'); net(D([[518, 501], [505, 499.6]]), 1, '#e9e1cf');
+  fill(D(CTR), '#c8bb9f'); fill(D(VP), '#a9a498');
   BON.forEach(b => { fill(D(b), '#79a154'); path(g, D(b), 1); g.strokeStyle = '#efe8da'; g.lineWidth = .6 * k; g.stroke(); });
   path(g, D(VIEN), 1); g.strokeStyle = 'rgba(60,62,58,.4)'; g.lineWidth = 2.4 * k; g.stroke();
   // Vạch chia làn, lòng ngã tư, vạch sang đường
@@ -38,7 +42,7 @@ export function nen({ g, k, X, Y, path, fill, spline }, dx = 0, dy = 0) {
 // Đêm: đèn hắt trên sân
 export function dem({ n, nk, RX, RY }, dx = 0, dy = 0) { n.beginPath(); SAN.forEach((p, i) => n[i ? 'lineTo' : 'moveTo']((p[0] + dx - RX) * nk, (p[1] + dy - RY) * nk)); n.closePath(); n.fillStyle = '#7d5526'; n.fill(); }
 // Chỗ không được mọc cây ngẫu nhiên
-export function chiem({ op, o }, dx = 0, dy = 0) { for (const P of [SAN, NGA]) { op(doi(P, dx, dy), 1); o.fill(); o.lineWidth = 2; o.stroke(); } }
+export function chiem({ op, o }, dx = 0, dy = 0) { for (const P of [SAN, NGA, CTR]) { op(doi(P, dx, dy), 1); o.fill(); o.lineWidth = 2; o.stroke(); } }
 // Cây trên dải phân cách, bồn cây, hai dải công viên giữa đường và vườn sau
 export function cay({ tp, low, rnd, along }, dx = 0, dy = 0) {
   const q = low ? 1.7 : 1, rai = (P, n, s) => { const xs = P.map(v => v[0]), ys = P.map(v => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); for (let i = 0; i < n / q; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (inP(P, x, y)) tp.push([x + dx, y + dy, s + rnd() * .3]); } };
@@ -76,6 +80,10 @@ export function khoi({ S, mat, low, night, col, tex, mkc, box, spline, rnd }, dx
   { const a = 17.5 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); for (const [px, py, d] of PIN) for (const e of [-1, 0, 1]) B(px - s * e * d / 3, py + c * e * d / 3, a, 6.9, d / 3 - .45, 9.7, 9.95, '#55617a', e ? '#26344f' : '#2c3b58'); }
   for (let i = 0, n = 0; i < 500 && n < (low ? 16 : 44); i++) { const x = 460 + rnd() * 94, z = 444 + rnd() * 56; if (![[2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].every(([a, b]) => inP(VIEN, x + a, z + b) && ![...HOP, GIUA, VOM].some(q => inP(q, x + a, z + b)))) continue; n++; B(x, z, n % 3 ? .3 : 1.15, 1.8 + rnd() * 1.2, 1.3, H, H + .7 + rnd() * .6, '#bfc2c3', n % 2 ? '#d6d8d8' : '#a3a8aa'); }
   for (let i = 0; i < 5; i++) { const f = .14 + i * .18, x = 525.2 + (489.9 - 525.2) * f, z = 489.4 + (477.5 - 489.4) * f; B(x - .05, z + .15, .325, 3.2, .3, 0, 1.9, '#6f7679'); }
+  // Tòa văn phòng đang xây: khung sàn bê tông còn để trống, lưới xanh quanh mấy tầng trên, lõi thang nhô khỏi mái
+  { const c = VP.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]), no = o => P(VP.map(p => { const l = Math.hypot(p[0] - c[0], p[1] - c[1]); return [p[0] + (p[0] - c[0]) / l * o, p[1] + (p[1] - c[1]) / l * o]; })), W = no(-.5), R = no(0), R5 = no(.5), t = (q, i, y0, y1, m) => mang(V, q[i], q[(i + 1) % 4], q[i], q[(i + 1) % 4], y0, y1, 0, 0, 0, 0, col(m));
+    for (let i = 0; i < 4; i++) { for (let j = 0; j < 5; j++) { t(W, i, j * 1.36, j * 1.36 + 1, '#6f6d67'); t(R, i, j * 1.36 + 1, j * 1.36 + 1.36, '#cbc7bd'); } t(R5, i, 3.9, 7.7, '#5d9c84'); }
+    mai(VP, 6.8, col('#bfbab0')); B(489.5, 398, -.47, 8.6, 6.2, 6.8, 9.4, '#a7a39a', '#b9b5ac'); for (let i = -2; i < 3; i++) for (let j = -1; j < 2; j++) if (i || j) B(489.3 + i * 5.1 + j * 2.9, 398.2 - i * 1.7 + j * 5.2, -.3, .5, .5, 6.8, 8, '#a8a095'); }
   // Tấm ảnh mặt đứng
   const q = low ? 1 : 2, [c, g] = mkc(512 * q, 256 * q), [l, n] = mkc(256, 128); g.scale(q, q); n.scale(.5, .5); n.fillStyle = '#05080c'; n.fillRect(0, 0, 512, 256);
   for (let i = 0; i < 16; i++) for (const [h0, h] of [[0, 42], [42, 42], [84, 44]]) { g.fillStyle = ['#28626d', '#2f6f79', '#235863', '#37808a'][rnd() * 4 | 0]; g.fillRect(i * 32, h0, 32, h); g.fillStyle = 'rgba(190,225,230,.16)'; g.beginPath(); g.moveTo(i * 32, h0 + h); g.lineTo(i * 32 + 20, h0); g.lineTo(i * 32 + 30, h0); g.lineTo(i * 32 + 10, h0 + h); g.fill(); g.fillStyle = '#16434c'; g.fillRect(i * 32, h0, 1.6, h); g.fillRect(i * 32, h0, 32, 1.4); n.fillStyle = h0 > 80 ? ['#ffe2ad', '#ffd28a', '#fff0d0'][rnd() * 3 | 0] : rnd() < .6 ? ['#2b6f86', '#3f8ba0', '#d9a860'][rnd() * 3 | 0] : '#10323d'; n.fillRect(i * 32 + 1, h0 + 1, 30, h - 2); }

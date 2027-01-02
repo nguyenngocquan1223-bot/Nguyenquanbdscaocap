@@ -43,8 +43,10 @@ const cachM = m => !m ? '' : m < 15 ? ', ngay sát' : `, cách khoảng ${m < 99
 const nuocTu = n => !n ? '' : '. Từ xa thấy tháp trượt, mái vòm trước; mặt hồ ' + (n > 90 ? 'gần như bị mái nhà phía trước che' : 'chỉ lộ một phần, từ khoảng tầng ' + n);
 const taCanh = v => (typeof v[3] === 'string' ? v[3] : v[3].map(([a, n]) => `mặt ${gop(a.map(i => MAT[i]))} ${tuT(n)}`).join('; ')) + cachM(v[2]) + nuocTu(v[5]);
 const LICH = ' Lịch bắn pháo hoa đổi theo từng đợt, nên hỏi lại trước khi đi xem.', LUU = { eco: ' Đẹp nhất lúc lên đèn, trời mù thì khó thấy.', phao: LICH, phao2: LICH, phao3: LICH };
-// Câu nhắc lịch bắn chỉ hiện ở điểm đầu tiên trong danh sách. Ba điểm bắn pháo hoa: cầu Đông Tây (phao), tháp đồng hồ The Venice (phao2) và dải phân cách Vành đai 3.5 trước Vincom (phao3). Ở tháp thì chùm pháo nâng cao thêm 10 đơn vị để nở phía trên đỉnh tháp
+// Câu nhắc lịch bắn chỉ hiện ở điểm đầu tiên trong danh sách. Ba điểm bắn pháo hoa: cầu Đông Tây (phao), tháp đồng hồ The Venice (phao2) và mặt đường Vành đai 3.5 trước Vincom (phao3). Ở tháp thì chùm pháo nâng cao thêm 10 đơn vị để nở phía trên đỉnh tháp
 const laPhao = c => /^phao\d?$/.test(c), NANG = { phao2: 10 };
+// Cảnh thấy không chắc: [nhãn thay cho mức nhìn, câu dặn thêm]
+const GHI = { 1: ['qua khe', ' Chỉ thấy qua khe giữa các tòa, chỗ bắn lệch vài chục mét là khuất.'], 2: ['sắp bị che', ' Tòa văn phòng đang xây sát điểm bắn, lên cao là che mất hướng này.'], 3: ['', ' Tòa văn phòng đang xây sát điểm bắn, lên cao là che mặt đông bắc.'] }, mucT = v => v[6] && GHI[v[6]][0] || MUC[v[1]];
 // Mặt nào của tòa thấy cùng lúc các cảnh C, từ tầng nào
 const tangM = (t, c, i) => { const v = canhT(t, c), g = v && typeof v[3] !== 'string' && v[3].find(g => g[0].includes(i)); return g ? g[1] : 99; };
 const cungMat = (t, C) => MAT.map((_, i) => [i, Math.max(...C.map(c => tangM(t, c, i)))]).sort((a, b) => a[1] - b[1]).find(x => x[1] < 99);
@@ -113,7 +115,7 @@ function update() {
 // Dòng hướng nhìn trong danh sách kết quả
 function canhDs(t) {
   if (st.vc.length > 1) { const g = cungMat(t, st.vc); return g ? `Mặt ${MAT[g[0]]} thấy cả ${st.vc.length} cảnh, ${tuT(g[1])}` : t.th ? 'Mỗi cảnh ở một dãy khác nhau' : 'Mỗi cảnh ở một mặt khác nhau của tòa'; }
-  const v = st.vc.length && canhT(t, st.vc[0]); if (v) return hoa((v[1] ? MUC[v[1]] + ', ' : '') + taCanh(v));
+  const v = st.vc.length && canhT(t, st.vc[0]); if (v) return hoa((v[1] ? mucT(v) + ', ' : '') + taCanh(v));
   return 'Thấy ' + gop(t.vl.filter(v => v[1] > 1 && !PHU.includes(v[0])).map(v => ganC(v[0])));
 }
 
@@ -142,7 +144,7 @@ function panel() {
   ${t.th ? `<table class="ptab ptk"><caption>Khoảng ${CF.gia}</caption><tbody>${CF.HANGTT.map(r => rowK(...r)).join('')}</tbody></table>` : `<table class="ptab"><caption>${t.p.a && t.p.a[1] === 'k' ? 'Mức giá dự kiến' : 'Giá rao trung bình'}</caption><tbody>${CF.HANG.map(r => row(...r)).join('')}</tbody></table>`}
   ${z.gia ? `<p class="warn">${esc(z.gia)}</p>` : own || t.th ? '' : !t.p.a ? '<p class="warn">Chủ đầu tư chưa công bố tên tòa này nên em chưa gắn giá.</p>' : `<p class="warn">Dấu ≈: tòa này quá ít tin rao nên dùng số của ${sib}.</p>`}
   <h3>${t.th ? 'Vị trí' : 'Hướng nhìn'} ${t.vr === 2 ? '<span class="tag2">Hướng đẹp</span>' : ''}</h3><p>${esc(t.v)}${t.th ? '' : ` <small>${t.vs === 'r' ? 'Theo ghi chú trong tin rao.' : 'Suy từ vị trí trên bản đồ, chưa kiểm tại căn.'}</small>`}</p>
-  ${t.vl.length ? `<h3>Cảnh nhìn thấy${t.th ? '' : ', theo mặt và tầng'}</h3>${nc ? `<p class="nc">${nc}</p>` : ''}<ul class="vls">${t.vl.map((v, i) => `<li><b>${esc(cN(v[0])[1])}</b>${v[1] ? ` <span class="muc m${v[1]}">${MUC[v[1]]}</span>` : ''}<span class="vx">${esc(hoa(taCanh(v)))}.${laPhao(v[0]) && t.vl.slice(0, i).some(u => laPhao(u[0])) ? '' : LUU[v[0]] || ''}${v[4] ? ` <button type="button" class="lk" data-canh="${v[0]}" data-tu="${t.k}" aria-label="Xem thử từ ban công: ${esc(cN(v[0])[1])}">Xem thử</button>` : ''}</span></li>`).join('')}</ul><p class="tiny">Em tính từ vị trí và chiều cao nhà trên bản đồ, có thể lệch vài tầng. Cây lớn hoặc nhà xây sau có thể che bớt, nên lên đúng căn để xem.</p>` : ''}
+  ${t.vl.length ? `<h3>Cảnh nhìn thấy${t.th ? '' : ', theo mặt và tầng'}</h3>${nc ? `<p class="nc">${nc}</p>` : ''}<ul class="vls">${t.vl.map((v, i) => `<li><b>${esc(cN(v[0])[1])}</b>${v[1] ? ` <span class="muc m${v[1]}">${mucT(v)}</span>` : ''}<span class="vx">${esc(hoa(taCanh(v)))}.${v[6] ? GHI[v[6]][1] : ''}${laPhao(v[0]) && t.vl.slice(0, i).some(u => laPhao(u[0])) ? '' : LUU[v[0]] || ''}${v[4] ? ` <button type="button" class="lk" data-canh="${v[0]}" data-tu="${t.k}" aria-label="Xem thử từ ban công: ${esc(cN(v[0])[1])}">Xem thử</button>` : ''}</span></li>`).join('')}</ul><p class="tiny">Em tính từ vị trí và chiều cao nhà trên bản đồ, có thể lệch vài tầng. Cây lớn hoặc nhà xây sau có thể che bớt, nên lên đúng căn để xem.</p>` : ''}
   <h3>Vì sao có giá này</h3><p>${esc(z.why)}</p>
   <div class="pc"><div class="pro"><h3>Ưu điểm</h3>${ul(z.pro)}</div><div class="con"><h3>Nhược điểm</h3>${ul(z.con)}</div></div>
   <h3>Chỗ để ô tô</h3><p class="oto">${z.xe ? esc(z.xe) : `${z.ham ? `<b>${z.ham} tầng hầm.</b>` : '<b>Em chưa có tài liệu ghi số tầng hầm.</b>'} Nhà để xe nhiều tầng gần nhất: <button type="button" class="lk" data-xe="${xe[0]}">${esc(D.am[xe[0]].n)}</button>, khoảng ${xe[1]} phút đi bộ. ${z.ham === 1 ? 'Nhà có ô tô nên hỏi ban quản lý còn suất gửi tháng không, rồi mới đặt cọc.' : 'Suất gửi tháng và mức phí cần hỏi ban quản lý tại thời điểm mua.'}${z.xeq ? ' ' + esc(z.xeq) : ''}`}</p>
