@@ -132,7 +132,7 @@ function panel() {
   mini.hidden = !t; el.parentNode.classList.toggle('co-toa', !!t);
   if (!t) { el.innerHTML = $('#ptpl').innerHTML; return; }
   const z = D.z[t.z], p = price(t);
-  mini.innerHTML = `<b>${esc(t.n)}</b> ${nhan(t)} <span>Xem ưu, nhược điểm ↓</span>`;
+  mini.innerHTML = `<b>${esc(t.n)}</b> ${nhan(t).split(' · ').map(x => `<i>${x}</i>`).join(' · ')} <span>Xem ưu, nhược điểm ↓</span>`;
   const sib = CF.chung(z);
   const row = (k, n) => { const q = t.p[k]; if (!q) return `<tr><th>${n}</th><td colspan="2">Chưa có dữ liệu</td></tr>`;
     if (q[1] === 'k') return `<tr${k === st.type ? ' class="on"' : ''}><th>${n}</th><td><b>${lab(q)}</b></td><td><small>${esc(q[5] || 'khoảng tham khảo')}</small></td></tr>`;
