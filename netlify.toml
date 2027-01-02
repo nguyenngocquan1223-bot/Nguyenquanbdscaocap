@@ -12,3 +12,9 @@
   for = "/*.webp"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# Phông chữ không đổi nội dung: trình duyệt giữ lại 1 năm. Muốn thay phông thì đặt tên tệp mới.
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
