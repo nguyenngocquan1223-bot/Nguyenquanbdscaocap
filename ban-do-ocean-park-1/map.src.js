@@ -365,14 +365,14 @@ async function build3d() {
       const [x, y, n, h, tx, ty] = s, dem = c === 'phao' || c === 'eco', [, ten, gn] = cN(c);
       if (st.am || st.nk) map.mode('apt'); focus = null;
       if (dem ? !dusk() : dusk() && (auto || st.dusk === null)) { st.dusk = dem; auto = true; map.sync(); }
-      const p = P(x, y, (6 + (n - 2) * 3.25) / 2.95), q = P(tx, ty, 2), d = q.clone().sub(p).setY(0).normalize(); p.addScaledVector(d, 1.5);
+      const p = P(x, y, (6 + (n - 2) * 3.25) / 2.95), q = P(tx, ty, c === 'phao' ? 38 : 2), d = q.clone().sub(p).setY(0).normalize(); p.addScaledVector(d, 1.5);
       // Dò tường của chính tòa này quanh chỗ đứng, mỗi bên quay tới khi tường còn cách 9 đơn vị (chừng 27 m) theo hướng nhìn thì dừng
       const a0 = Math.atan2(-d.x, -d.z), L = hits.filter(e => e.userData.k === k).map(e => new Mesh(e.geometry, e.material)), tia = new Raycaster(); tia.far = 9;
       const thoang = a => { tia.set(p, new Vector3(-Math.sin(a), 0, -Math.cos(a))); return !tia.intersectObjects(L).length; };
       goc = [-1, 1].map(i => { let g = .12; while (g < 2.6 && thoang(a0 + i * g)) g += .12; return a0 + i * (g - .12); });
       if (c === 'eco') { const [gx, gz] = CF.gh; let r = 150; do q.copy(p).addScaledVector(d, r); while ((Math.abs(q.x) > gx || Math.abs(q.z) > gz) && (r -= 15) > 30); q.y = p.y - r * .07; }
       chieu = -1; canhT0 = k; go(p, q, W < Hh * 1.1 ? 62 : 50, BC); canhK = c; pano = c === 'eco' ? 2 : 3;
-      mc.e.textContent = (gn || ten) + cachM(v[2]); mc.w = 0; mc.a.copy(P(tx, ty, c === 'phao' ? 54 : c === 'song' ? 17 : 8)); fw.position.copy(P(tx, ty));
+      mc.e.textContent = (gn || ten) + cachM(v[2]); mc.w = 0; mc.a.copy(P(tx, ty, c === 'phao' ? 51 + Math.hypot(q.x - p.x, q.z - p.z) * .036 : c === 'song' ? 17 : 8)); fw.position.copy(P(tx, ty));
       cap.firstChild.textContent = `Đứng ở tầng ${n}, mặt ${MAT[h]}, tòa ${t.s || t.n}.${c === 'phao' ? ' Pháo hoa vẽ minh họa.' : ''} Kéo để nhìn quanh.`;
     },
     fly(k) { pano = false; unlit(); const o = T[k], d = (canhK ? steep(.62) : cam.position.clone().sub(C.target)).setLength(o.t.r ? Math.max(W < 700 ? 420 : 330, o.t.r * (W < 700 ? 4.6 : 3.1)) : W < 700 ? 420 : 380); if (o.t.r) d.copy(steep(.75).setLength(d.length())); const t = o.a.clone(); t.y = st.nk ? 0 : o.a.y * .5; go(t.clone().add(d), t); },
