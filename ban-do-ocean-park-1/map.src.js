@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { FL, OX, OY, STYLE, facade, towerGeo, world, balcony, mat } from './scene.js';
 import { ECO } from './xungquanh.js';
 import { CF } from 'khu';
+import { nap, lau, dangLuot } from './nhip.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const vn = (x, d = 1) => x.toFixed(d).replace('.', ',');
@@ -13,8 +14,6 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const TYPES = CF.TYPES, LOAI = Object.keys(TYPES).filter(k => k !== 'a');
 // Khu thấp tầng (th) chỉ có khoảng giá rao, tòa căn hộ có giá trung bình
 const dem = L => { const b = L.filter(t => t.th).length, a = L.length - b; return [a || !b ? a + ' tòa' : '', b ? b + ' khu thấp tầng' : ''].filter(Boolean).join(' và '); };
-// Nhường máy giữa các bước dựng để khách vẫn cuộn trang được trong lúc bản đồ đang tải
-const nap = () => new Promise(r => setTimeout(r));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const st = { type: 'a', lo: null, hi: null, view: false, vc: [], sel: null, dusk: null };
 let D, map = null;
@@ -43,7 +42,9 @@ const ganC = c => trongCau(cN(c)[2] || cN(c)[1]), tuT = n => n < 5 ? 'gần như
 const cachM = m => !m ? '' : m < 15 ? ', ngay sát' : `, cách khoảng ${m < 995 ? Math.round(m / 10) * 10 + ' m' : vn(m / 1000) + ' km'}`;
 const nuocTu = n => !n ? '' : '. Từ xa thấy tháp trượt, mái vòm trước; mặt hồ ' + (n > 90 ? 'gần như bị mái nhà phía trước che' : 'chỉ lộ một phần, từ khoảng tầng ' + n);
 const taCanh = v => (typeof v[3] === 'string' ? v[3] : v[3].map(([a, n]) => `mặt ${gop(a.map(i => MAT[i]))} ${tuT(n)}`).join('; ')) + cachM(v[2]) + nuocTu(v[5]);
-const LUU = { eco: ' Đẹp nhất lúc lên đèn, trời mù thì khó thấy.', phao: ' Chỉ có vào dịp lễ, sự kiện.' };
+const LICH = ' Lịch bắn đổi theo từng đợt, nên hỏi lại trước khi đi xem.', LUU = { eco: ' Đẹp nhất lúc lên đèn, trời mù thì khó thấy.', phao: LICH, phao2: LICH };
+// Hai điểm bắn pháo hoa: cầu Đông Tây (phao) và tháp đồng hồ The Venice (phao2). Ở tháp thì chùm pháo nâng cao thêm 10 đơn vị để nở phía trên đỉnh tháp
+const laPhao = c => c === 'phao' || c === 'phao2', NANG = { phao2: 10 };
 // Mặt nào của tòa thấy cùng lúc các cảnh C, từ tầng nào
 const tangM = (t, c, i) => { const v = canhT(t, c), g = v && typeof v[3] !== 'string' && v[3].find(g => g[0].includes(i)); return g ? g[1] : 99; };
 const cungMat = (t, C) => MAT.map((_, i) => [i, Math.max(...C.map(c => tangM(t, c, i)))]).sort((a, b) => a[1] - b[1]).find(x => x[1] < 99);
@@ -173,11 +174,11 @@ async function build3d() {
   const hemi = new HemisphereLight(0xcfe3f5, 0x8c9270, 1), sun = new DirectionalLight(0xffe6bf, 3.6); sun.position.set(-560, 470, 330); sun.castShadow = true;
   { const c = sun.shadow.camera; [c.right, c.top] = CF.bong; c.left = -c.right; c.bottom = -c.top; c.near = 50; c.far = 1700; sun.shadow.mapSize.setScalar(low ? 2048 : 4096); sun.shadow.bias = -.0006; sun.shadow.normalBias = .9; } S.add(hemi, sun);
   const P = (x, y, h = 0) => new Vector3(x - OX, h, y - OY);
-  await nap(); const env = await world(S, R, D, low, nap), T = {}, hits = [], flatten = [], FX = {}, bg = balcony(), hp = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), o3 = new Object3D();
+  await nap(); const env = await world(S, R, D, low), T = {}, hits = [], flatten = [], FX = {}, bg = balcony(), hp = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), o3 = new Object3D();
   const vm = new MeshBasicMaterial({ color: 0xd64545, side: 2, transparent: true, opacity: .9 });
   for (const t of D.t) {
-    if (!FX[t.z] || t.th) await nap();
-    const fx = FX[t.z] || (FX[t.z] = t.th ? CF.matnha(t, low) : facade(STYLE[t.z], t.z === 'lop', low)), [gf, gr, H, B, gh, gv] = t.th ? CF.khoinha(t, D, low) : towerGeo(t);
+    if (!FX[t.z] || t.th || lau()) await nap();
+    const fx = FX[t.z] || (FX[t.z] = t.th ? CF.matnha(t, low) : await facade(STYLE[t.z], t.z === 'lop', low)), [gf, gr, H, B, gh, gv] = t.th ? await CF.khoinha(t, D, low) : towerGeo(t);
     const m = mat(low, { map: fx.map, roughnessMap: fx.rough, roughness: 1, metalness: .05, vertexColors: true, emissive: 0xffffff, emissiveMap: fx.dim, emissiveIntensity: 0 }), top = mat(low, { vertexColors: true, roughness: .85, emissive: 0xffa93a, emissiveIntensity: 0 });
     [[gf, m], [gr, top]].forEach(([g, k]) => { const e = new Mesh(g, k); e.castShadow = e.receiveShadow = true; e.userData.k = t.k; S.add(e); if (!t.th) { hits.push(e); flatten.push(e); } });
     // Khu thấp tầng: bấm vào đâu trong ranh cũng chọn được; khi chọn thì viền ranh sáng lên
@@ -200,12 +201,14 @@ async function build3d() {
     const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(p, 3)); g.setAttribute('color', new Float32BufferAttribute(c, 3));
     const e = new Points(g, new PointsMaterial({ size: 2.1, map: env.halo, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false })); e.visible = false; e.frustumCulled = false; e.renderOrder = 6; S.add(e); return e; })();
 
+  await nap();
   // Tiện ích: ảnh có tên, dây chỉ xuống vị trí. Vị trí đọc từ bản đồ tiện ích của dự án
   const AM = D.am.map((q, i) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'am'; e.tabIndex = -1; e.innerHTML = `<img src="ti/${q.k}-nho${ANH}" width="228" height="152" alt="" decoding="async"><span>${esc(q.n)}</span>`; e.onclick = () => openAm(i); LB.appendChild(e); return { e, q, a: P(q.x, q.y, q.h) }; });
   // Tên hạng mục nội khu, chỉ hiện ở chế độ Nội khu khi đã lại gần
   const NK = D.env.nk.filter(q => q[6]).map(q => { const e = document.createElement('span'); e.className = 'nk nk-' + ({ ten: 's', bad: 's', bas: 's', foot: 's', gym: 's', pool: 'w', poolr: 'w', pond: 'w', splash: 'w', jap: 'g', yoga: 'g', play: 'k', gard: 'g', lawn: 'g', gazebo: 'g', petal: 'g', bbq: 'k' }[q[0]] || 'p'); e.textContent = q[6]; LB.appendChild(e); return { e, z: CF.nkz[q[7]] || q[7], a: P(q[1], q[2], { light: 13, clock: 15, eiffel: 13 }[q[0]] || 3.5) }; });
   // Nhà xe nổi: biển P hiện ở mọi chế độ, bấm vào xem ảnh và mô tả
   const XE = D.am.map((q, i) => ({ q, i })).filter(o => o.q.xe).map(({ q, i }) => { const e = document.createElement('button'); e.type = 'button'; e.className = q.cho ? 'xe cho' : 'xe'; e.tabIndex = -1; e.innerHTML = `<b>P</b><span>${esc(q.n)}</span>`; e.setAttribute('aria-label', q.n); e.title = q.n; e.onclick = () => openAm(i); LB.appendChild(e); return { e, q, a: P(q.x, q.y, q.h) }; });
+  await nap();
   const C = new OrbitControls(cam, cv);
   // Điện thoại: vuốt dọc một ngón thì cuộn trang, vuốt ngang thì xoay bản đồ, hai ngón để phóng to và di chuyển
   cv.style.touchAction = 'pan-y'; let chum = 0; cv.addEventListener('touchend', () => { chum = 0; });
@@ -249,6 +252,7 @@ async function build3d() {
   $('#apt').onclick = () => map.mode('apt'); $('#amb').onclick = () => { st.amk = null; map.mode('am'); }; $('#nkb').onclick = () => map.mode('nk');
   $('#home').onclick = () => { focus = null; pano = false; unlit(); const [p, t] = homeView(); go(p, t); };
 
+  await nap();
   const fd = new Color(0xdbe5e8), fn = new Color(0x1b2b50), sd = new Color(0xffdfb4), sn = new Color(0x9db4ff), hd = new Color(0xd6e6f5), hn = new Color(0x7488b4), cw = new Color(0xffffff), cd = new Color(0x5b5f80), cs = new Color(0xffd9c4);
   // Nhìn toàn khu thì gộp nhãn theo dự án, lại gần mới hiện từng tòa
   const G = {}; Object.values(T).forEach(o => { const g = G[o.t.z] || (G[o.t.z] = { z: o.t.z, L: [], a: new Vector3() }); g.L.push(o); });
@@ -326,8 +330,8 @@ async function build3d() {
     const c2 = step(cut, st.nk ? 1 : 0); if (c2 !== cut) { cut = c2; const k = 1 - cut * .93; flatten.forEach(e => e.scale.y = k); for (const o of Object.values(T)) o.a.y = o.hy * k + 7 - cut * 4; for (const g of Object.values(G)) g.a.y = g.hy * k + 7; if (!low || cut === 0 || cut === 1) R.shadowMap.needsUpdate = true; dirty = true; }
     for (const o of Object.values(T)) { const c = step(o.cur, f && o.on ? 1 : 0), d = step(o.dim, f && !o.on ? 1 : 0); if (c !== o.cur || d !== o.dim) { o.cur = c; o.dim = d; dirty = true; } }
     if (!dirty && moving && now - tm > 140) { moving = false; LB.classList.remove('mv'); labels(); }
-    if (!dirty) { slow = 0; nf = 0; if (live && now - wt > 50) { wt = now; env.water.offset.set(now * 6e-6, now * 4e-6); R.render(S, cam); } return; }
-    dirty = false; const cont = now - tm < 500; tm = now; paint(); fw.visible = canhK === 'phao' && dusk(); ring.visible = vong && !canhK; R.render(S, cam);
+    if (!dirty) { slow = 0; nf = 0; if (live && now - wt > 50 && !dangLuot()) { wt = now; env.water.offset.set(now * 6e-6, now * 4e-6); R.render(S, cam); } return; }
+    dirty = false; const cont = now - tm < 500; tm = now; paint(); fw.visible = laPhao(canhK) && dusk(); ring.visible = vong && !canhK; R.render(S, cam);
     if (cont) { nf++; slow += Math.min(120, now - lr); if (nf >= 14) { const avg = slow / nf, set = d => { dpr = d; R.setPixelRatio(d); R.setSize(W, Hh, false); R.render(S, cam); }; nf = slow = 0;
         // hạ độ nét mà không mượt hơn (máy đang khóa 30 hình/giây) thì trả lại như cũ
         if (was && avg > was[0] * .88) { set(was[1]); lock = true; } else if (!lock && avg > 23 && dpr > 1) { was = [avg, dpr]; set(Math.max(1, dpr - (avg > 40 ? .5 : .25))); } else was = null; } } lr = now;
@@ -338,7 +342,15 @@ async function build3d() {
   // Đưa ảnh bề mặt lên bộ xử lý đồ họa từng tấm một thay vì dồn vào khung hình đầu
   { const tx = new Set(); S.traverse(o => { const m = o.material; if (m) for (const k of ['map', 'emissiveMap']) if (m[k]) tx.add(m[k]); }); Object.values(FX).forEach(f => tx.add(f.lit)); for (const t of tx) { R.initTexture(t); await nap(); } }
   cv.addEventListener('webglcontextrestored', () => { R.shadowMap.needsUpdate = true; dirty = true; });
-  { const L = Object.values(T); L.forEach(o => o.halo.visible = !o.t.th); ring.visible = true; await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 5000))]); L.forEach(o => o.halo.visible = false); ring.visible = false; }
+  { const L = Object.values(T); L.forEach(o => o.halo.visible = !o.t.th); ring.visible = true;
+    // Biên dịch từng vật liệu một, giữa chừng có nghỉ, rồi mới chờ bộ xử lý đồ họa xong cả loạt
+    { const da = new Set(), M = []; S.traverse(o => { if (o.material && !da.has(o.material)) { da.add(o.material); M.push(o); } }); for (const o of M) { R.compile(o, cam, S); if (lau()) await nap(); } }
+    await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 5000))]);
+    // Vẽ thử vào đúng một điểm ảnh, mỗi lượt vài vật: hình khối và bóng đổ lên dần bộ xử lý đồ họa thay vì dồn cả vào khung hình đầu
+    { const c1 = cam.clone(), V = []; c1.layers.set(1); for (const l of [hemi, sun]) l.layers.enable(1); S.traverseVisible(o => { if (o.geometry) V.push(o); }); await nap(); R.setScissorTest(true); R.setScissor(0, 0, 1, 1);
+      while (V.length) { const B = V.splice(0, 5).map(o => [o, o.frustumCulled]); for (const [o] of B) { o.layers.enable(1); o.frustumCulled = false; } R.shadowMap.needsUpdate = true; R.render(S, c1); for (const [o, f] of B) { o.layers.disable(1); o.frustumCulled = f; } if (lau()) await nap(); }
+      R.setScissorTest(false); R.shadowMap.needsUpdate = true; }
+    L.forEach(o => o.halo.visible = false); ring.visible = false; }
   requestAnimationFrame(frame);
   if (typeof THU !== 'undefined' && THU) window.__m = { cam(x, y, r, a, an, n) { st.dusk = n; map.sync(); const t = P(x, y); go(t.clone().add(new Vector3(Math.sin(an) * Math.cos(a), Math.sin(a), Math.cos(an) * Math.cos(a)).multiplyScalar(r)), t); } };
   return {
@@ -362,18 +374,18 @@ async function build3d() {
     // Đứng ở ban công tòa k nhìn ra cảnh c. Mắt đặt theo chiều cao thật của tầng (3,25 m mỗi tầng), vì khối tòa trên bản đồ vẽ cao dôi cho dễ nhìn
     canh(k, c) {
       const t = D.by[k], v = t && canhT(t, c), s = v && v[4]; if (!s) return;
-      const [x, y, n, h, tx, ty] = s, dem = c === 'phao' || c === 'eco', [, ten, gn] = cN(c);
+      const [x, y, n, h, tx, ty] = s, ph = laPhao(c), nang = NANG[c] || 0, dem = ph || c === 'eco', [, ten, gn] = cN(c);
       if (st.am || st.nk) map.mode('apt'); focus = null;
       if (dem ? !dusk() : dusk() && (auto || st.dusk === null)) { st.dusk = dem; auto = true; map.sync(); }
-      const p = P(x, y, (6 + (n - 2) * 3.25) / 2.95), q = P(tx, ty, c === 'phao' ? 38 : 2), d = q.clone().sub(p).setY(0).normalize(); p.addScaledVector(d, 1.5);
+      const p = P(x, y, (6 + (n - 2) * 3.25) / 2.95), q = P(tx, ty, ph ? 38 + nang : 2), d = q.clone().sub(p).setY(0).normalize(); p.addScaledVector(d, 1.5);
       // Dò tường của chính tòa này quanh chỗ đứng, mỗi bên quay tới khi tường còn cách 9 đơn vị (chừng 27 m) theo hướng nhìn thì dừng
       const a0 = Math.atan2(-d.x, -d.z), L = hits.filter(e => e.userData.k === k).map(e => new Mesh(e.geometry, e.material)), tia = new Raycaster(); tia.far = 9;
       const thoang = a => { tia.set(p, new Vector3(-Math.sin(a), 0, -Math.cos(a))); return !tia.intersectObjects(L).length; };
       goc = [-1, 1].map(i => { let g = .12; while (g < 2.6 && thoang(a0 + i * g)) g += .12; return a0 + i * (g - .12); });
       if (c === 'eco') { const [gx, gz] = CF.gh; let r = 150; do q.copy(p).addScaledVector(d, r); while ((Math.abs(q.x) > gx || Math.abs(q.z) > gz) && (r -= 15) > 30); q.y = p.y - r * .07; }
       chieu = -1; canhT0 = k; go(p, q, W < Hh * 1.1 ? 62 : 50, BC); canhK = c; pano = c === 'eco' ? 2 : 3;
-      mc.e.textContent = (gn || ten) + cachM(v[2]); mc.w = 0; mc.a.copy(P(tx, ty, c === 'phao' ? 51 + Math.hypot(q.x - p.x, q.z - p.z) * .036 : c === 'song' ? 17 : 8)); fw.position.copy(P(tx, ty));
-      cap.firstChild.textContent = `Đứng ở tầng ${n}, mặt ${MAT[h]}, tòa ${t.s || t.n}.${c === 'phao' ? ' Pháo hoa vẽ minh họa.' : ''} Kéo để nhìn quanh.`;
+      mc.e.textContent = (gn || ten) + cachM(v[2]); mc.w = 0; mc.a.copy(P(tx, ty, ph ? 51 + nang + Math.hypot(q.x - p.x, q.z - p.z) * .036 : c === 'song' ? 17 : 8)); fw.position.copy(P(tx, ty, nang));
+      cap.firstChild.textContent = `Đứng ở tầng ${n}, mặt ${MAT[h]}, tòa ${t.s || t.n}.${ph ? ' Pháo hoa vẽ minh họa.' : ''} Kéo để nhìn quanh.`;
     },
     fly(k) { pano = false; unlit(); const o = T[k], d = (canhK ? steep(.62) : cam.position.clone().sub(C.target)).setLength(o.t.r ? Math.max(W < 700 ? 420 : 330, o.t.r * (W < 700 ? 4.6 : 3.1)) : W < 700 ? 420 : 380); if (o.t.r) d.copy(steep(.75).setLength(d.length())); const t = o.a.clone(); t.y = st.nk ? 0 : o.a.y * .5; go(t.clone().add(d), t); },
     // Chế độ Nội khu: hạ các tòa còn chân đế để lộ sân, bể bơi, sân thể thao bên trong

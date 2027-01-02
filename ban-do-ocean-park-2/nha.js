@@ -3,6 +3,7 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Color, ShapeUtils, Vector2, Vector3, Mesh, DoubleSide, SphereGeometry, ConeGeometry, TubeGeometry, CatmullRomCurve3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Geo, OX, OY, inP } from '../ban-do-ocean-park-1/scene.js';
+import { nap, lau } from '../ban-do-ocean-park-1/nhip.js';
 
 let seed = 19; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const col = h => { const c = new Color(h); return [c.r, c.g, c.b]; };
@@ -13,7 +14,7 @@ const vt = (b, t) => 1 - (B[b][0] + B[b][1] * (1 - t)) / AH; // t = 0 ở chân 
 let bo = null;
 export function matnha(low) {
   if (bo) return bo;
-  const q = low ? .5 : 1, mk = k => { const c = document.createElement('canvas'); c.width = AW * k; c.height = AH * k; const g = c.getContext('2d'); g.scale(k, k); return [c, g]; }, [c, x] = mk(q), [l, n] = mk(q), [d, m] = mk(q * .5), [r, o] = mk(q * .5);
+  const q = low ? .5 : 1, mk = k => { const c = document.createElement('canvas'); c.width = AW * k; c.height = AH * k; const g = c.getContext('2d'); g.scale(k, k); return [c, g]; }, [c, x] = mk(q), [l, n] = mk(q), [d, m] = mk(q * .5), [r, o] = mk(low ? 1 / AW : .5); // điện thoại không dùng bản độ nhám
   x.fillStyle = '#fff'; x.fillRect(0, 0, AW, AH); o.fillStyle = '#00e600'; o.fillRect(0, 0, AW, AH); m.fillStyle = '#05070c'; m.fillRect(0, 0, AW, AH); n.fillStyle = '#05070c'; n.fillRect(0, 0, AW, AH);
   // Hắt đèn đường lên chân nhà
   for (const b of ['A', 'S', 'X', 'V', 'E']) { const [y, h] = B[b], g = n.createLinearGradient(0, y + h, 0, y); g.addColorStop(0, '#5c3c16'); g.addColorStop(.35, '#2c1d0c'); g.addColorStop(1, '#0c0a0c'); n.fillStyle = g; n.fillRect(0, y, AW, h); }
@@ -68,11 +69,11 @@ const KIEU = {
 };
 
 /* Dựng một phân khu từ các dãy [x, y, dài, rộng, góc, [[loại, dài]…] mặt trước, […] mặt sau] */
-export function dung(z, ROWS, low, lo) {
+export async function dung(z, ROWS, low, lo) {
   const F = new Geo(), R = new Geo(), K = KIEU[z], W = K.w.map(col), RC = (K.r || ['#555']).map(col), gop = low ? 3 : 1;
   const quad = (a, b, c, d, n, band, u0, u1, v0, v1, co, ao) => { F.quad(a, b, c, d, n, [u0, vt(band, v0), u1, vt(band, v0), u1, vt(band, v1), u0, vt(band, v1)], co); if (ao) { const L = F.c.length; for (let j = L - 12; j < L - 6; j++) F.c[j] *= ao; } };
   const tri = (a, b, c, n, co) => { const k = R.p.length / 3; for (const v of [a, b, c]) { R.p.push(...v); R.n.push(...n); R.c.push(...co); R.u.push(0, 0); } R.i.push(k, k + 1, k + 2); };
-  ROWS.forEach(([x, y, L, D, a, r1, r2]) => {
+  const day = ([x, y, L, D, a, r1, r2]) => {
     const t = a * Math.PI / 180, ux = Math.cos(t), uz = Math.sin(t), nx = -uz, nz = ux, X = x - OX, Z = y - OY, doi = r1 && r2, P = (u, v, h) => [X + ux * u + nx * v, h, Z + uz * u + nz * v];
     [[r1, 1], [r2, -1]].forEach(([runs, s]) => { if (!runs) return;
       const yard = K.s ? .55 : .75, f = s * (D / 2 - yard), b = doi ? 0 : -s * (D / 2 - .5), N = [nx * s, 0, nz * s], NB = [-nx * s, 0, -nz * s], tot = runs.reduce((q, e) => q + e[1], 0);
@@ -108,16 +109,18 @@ export function dung(z, ROWS, low, lo) {
         }
       }
     });
-  });
+  };
+  for (const r of ROWS) { day(r); if (lau()) await nap(); }
   // Biệt thự đơn lập Ngọc Trai, Đảo Ngọc: [x, y, góc]; lw, ld là bề ngang và chiều sâu nhà
-  (lo || []).forEach(([x, y, a]) => {
+  const bietThu = ([x, y, a]) => {
     const t = a * Math.PI / 180, ux = Math.cos(t), uz = Math.sin(t), nx = -uz, nz = ux, X = x - OX, Z = y - OY, w = K.lw || 4.3, d = K.ld || 3.7, H = 4.2 + rnd() * .3, co = W[rnd() * W.length | 0], rc = RC[rnd() * RC.length | 0].map(v => v * (.9 + rnd() * .2)), P = (u, v, h) => [X + ux * u + nx * v, h, Z + uz * u + nz * v], e = (rnd() * 4 | 0) / 4;
     const S4 = [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]], NN = [[nx, 0, nz], [ux, 0, uz], [-nx, 0, -nz], [-ux, 0, -uz]];
     for (let i = 0; i < 4; i++) { const p = S4[i], q = S4[(i + 1) % 4]; quad(P(...p, .1), P(...q, .1), P(...q, H), P(...p, H), NN[i], i % 2 ? 'E' : 'V', e, e + .25, 0, 1, co, .74); }
     const ov = .25, T = H + 1.8, rl = .5, E4 = S4.map(([u, v]) => P(u + Math.sign(u) * ov, v + Math.sign(v) * ov, H)), G = P(-rl, 0, T), I = P(rl, 0, T), z8 = [0, 0, 0, 0, 0, 0, 0, 0];
     R.quad(E4[0], E4[1], I, G, [nx * .7, .7, nz * .7], z8, rc); R.quad(E4[2], E4[3], G, I, [-nx * .7, .7, -nz * .7], z8, rc); tri(E4[1], E4[2], I, [ux * .7, .7, uz * .7], rc); tri(E4[3], E4[0], G, [-ux * .7, .7, -uz * .7], rc);
     if (!low && !K.lw) { const Q = (u0, u1, v0, v1) => [[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(v => { const m = P(v[0], v[1], 0); return [m[0], m[2]]; }), q = Q(w / 2, w / 2 + 1.1, -d / 2 + .3, d / 2 - .6); R.ring(q, .1, 1.9, co); R.cap(q, 1.9, [.8, .78, .73]); }
-  });
+  };
+  for (const v of lo || []) { bietThu(v); if (lau()) await nap(); }
   return [F.build(), R.build()];
 }
 

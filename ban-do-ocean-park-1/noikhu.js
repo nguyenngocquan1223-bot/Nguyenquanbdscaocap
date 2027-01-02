@@ -1,10 +1,11 @@
 // Tiện ích nội khu: vị trí đọc từ mặt bằng tổng thể từng dự án, hình khối là minh họa.
 // Mọi khối gộp vào 2 lưới (khối màu và mặt nước) nên chỉ tốn 2 lệnh vẽ.
 import { Mesh, MeshLambertMaterial, Color, DoubleSide } from 'three';
+import { nap, lau } from './nhip.js';
 const C = h => { const c = new Color(h); return [c.r, c.g, c.b]; };
-export function noikhu(L, Geo, OX, OY, low) {
+export async function noikhu(L, Geo, OX, OY, low) {
   const G = new Geo(), W = new Geo(), palms = [], lamps = [], n0 = low ? 10 : 18, c = Object.fromEntries(Object.entries({ wood: '#b9793f', deck: '#d8b98c', white: '#ffffff', stone: '#e9dfcb', green: '#3f9a4e', blue: '#2f74c4', navy: '#1f5aa5', red: '#d2493a', org: '#f08a2c', yel: '#ffc930', pink: '#f58fae', grass: '#6cc04a', grass2: '#58ad3c', pur: '#8d6bd0', sky: '#4fc3ea', hedge: '#3d7a35', gold: '#d9a441', dark: '#5a4a3f', rub: '#f2b25a', mint: '#6fd0b4' }).map(([k, v]) => [k, C(v)])), pw = C('#29c3e6'), pl = C('#8deaf2'), pc = C('#3fb8c4');
-  L.forEach(([ty, cx, cy, w, h, deg, nm], id) => {
+  const mon = ([ty, cx, cy, w, h, deg, nm], id) => {
     const a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), P = (u, v) => [cx - OX + u * cs - v * sn, cy - OY + u * sn + v * cs];
     const fan = (g, pts, y, col) => { const m = pts.reduce((q, p) => [q[0] + p[0] / pts.length, q[1] + p[1] / pts.length], [0, 0]); pts.forEach((p, i) => g.cap([m, p, pts[(i + 1) % pts.length]], y, col)); };
     const R4 = (u, v, x, z) => [P(u - x / 2, v - z / 2), P(u + x / 2, v - z / 2), P(u + x / 2, v + z / 2), P(u - x / 2, v + z / 2)];
@@ -39,7 +40,8 @@ export function noikhu(L, Geo, OX, OY, low) {
     else if (ty === 'gym') { box(0, 0, w, h, 0, .28, c.stone); flat(0, 0, w * .92, h * .82, .33, c.org); const q = w < h, A = Math.max(w, h), n = Math.max(2, Math.round(A / 3)); for (let i = 0; i < n; i++) { const u = ((i + .5) / n - .5) * A * .9, at = q ? [0, u] : [u, 0], x = at[0], z = at[1]; pole(x - .6, z, 1.9, c.yel); pole(x + .6, z, 1.9, c.yel); box(x, z, 1.4, .2, 1.8, 2, c.red); } }
     else if (ty === 'bbq') { fan(G, kid(w, h, 1), .26, c.stone); for (let i = 0; i < 4; i++) { const u = (i % 2 - .5) * w * .5, v = ((i >> 1) - .5) * h * .5; box(u, v, 1.5, .9, .3, 1, c.wood); umb(u, v, i % 2 ? c.white : c.org); } }
     else if (ty === 'petal') { fan(G, kid(w, h, 1.05), .24, c.stone); fan(G, kid(w, h, .92), .3, c.grass); for (let i = 0; i < 6; i++) { const t = i * 1.047, u = Math.cos(t) * w * .24, v = Math.sin(t) * h * .24; pole(u, v, 3.2, c.white); cone(u, v, 2.1, 4.2, 3, c.white, 9); } disc(0, 0, 2.4, .4, c.rub); }
-  });
+  };
+  for (let i = 0; i < L.length; i++) { mon(L[i], i); if (lau()) await nap(); }
   const mk = (g, m) => { const e = new Mesh(g.build(), m); e.receiveShadow = !low; return e; };
   const gm = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide, emissive: 0xffd9a0, emissiveIntensity: 0 }), wm = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide, emissive: 0x18b8dc, emissiveIntensity: .12 });
   const a = mk(G, gm), b = mk(W, wm); a.castShadow = true;

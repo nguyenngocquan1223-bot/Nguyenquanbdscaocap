@@ -2,6 +2,7 @@
 // Cùng hệ với bản đồ Ocean Park 2, chỉ dời gốc: x3 = x2 + 66, y3 = y2 + 322.
 import { Mesh, MeshLambertMaterial, CylinderGeometry, ConeGeometry, BoxGeometry, TubeGeometry, IcosahedronGeometry, SphereGeometry, CatmullRomCurve3, Vector3, InstancedMesh, Float32BufferAttribute } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { nap, lau } from '../ban-do-ocean-park-1/nhip.js';
 import { matnha, dung, ranh, cauDongTay } from '../ban-do-ocean-park-2/nha.js';
 import * as O2 from './ocp2.js';
 
@@ -68,30 +69,38 @@ export const CF = {
     along(E.roads[0][1], 0, low ? 9 : 5, (x, y) => Math.hypot(x - E.vx[0], y - E.vx[1]) > 15 && tp.push([x, y, .75 + rnd() * .3])); along([[462, 375], [500, 359], [541, 341], [568, 329]], 1.6, low ? 7 : 3.4, (x, y) => tp.push([x, y + rnd() * 2, .9 + rnd() * .4]));
     for (let i = 0; i < 10; i++) { const a = i * .628; pp.push([E.vx[0] + Math.cos(a) * 4.6, E.vx[1] + Math.sin(a) * 4.6, .9]); }
   },
-  rieng({ S, mat, low, night, Geo, col, box, rnd, E, inst, vm, o3, cT }) {
+  async rieng({ S, mat, low, night, Geo, col, box, rnd, E, inst, instA, vm, o3, cT }) {
     const put = (e, x, y, z, ry = 0) => { e.position.set(x - OX, y, z - OY); e.rotation.y = ry; e.castShadow = true; e.receiveShadow = true; S.add(e); return e; }, V = new Geo(), B = (x, y, a, L, W, h0, h1, c, t) => box(V, V, x - OX, y - OY, a, L, W, h0, h1, col(c), col(t || c));
+    if (lau()) await nap();
     // Cây trên vỉa hè từng dãy
     { const T = []; for (const [z, L] of Object.entries(E.kn)) { const st = low ? 15 : z === 'ven' ? 6.4 : 5.6; L.forEach(r => { const a = r[4] * RAD, c = Math.cos(a), s = Math.sin(a); [[r[5], 1], [r[6], -1]].forEach(([q, sg]) => { if (!q) return; const v = sg * (r[3] / 2 + .75); for (let u = -r[2] / 2 + 1.2 + rnd() * 2; u < r[2] / 2 - .6; u += st * (.8 + rnd() * .4)) T.push([r[0] + u * c - v * s, r[1] + u * s + v * c, .55 + rnd() * .35]); }); }); }
       const ge = new IcosahedronGeometry(1.15, 0), p = ge.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) + 1.15) / 2.3; C.push(.13 + t * .24, .24 + t * .27, .1 + t * .1); } ge.setAttribute('color', new Float32BufferAttribute(C, 3));
-      inst(ge, vm, T, (v, i, I) => { o3.position.set(v[0] - OX, v[2] * 1.9, v[1] - OY); o3.rotation.set(0, rnd() * 6.28, 0); o3.scale.set(v[2], v[2] * 1.25, v[2]); I.setColorAt(i, cT.setHSL(.19 + rnd() * .11, .2 + rnd() * .25, .66 + rnd() * .3)); }); }
+      await instA(ge, vm, T, (v, i, I) => { o3.position.set(v[0] - OX, v[2] * 1.9, v[1] - OY); o3.rotation.set(0, rnd() * 6.28, 0); o3.scale.set(v[2], v[2] * 1.25, v[2]); I.setColorAt(i, cT.setHSL(.19 + rnd() * .11, .2 + rnd() * .25, .66 + rnd() * .3)); }); }
+    if (lau()) await nap();
     // Ô tô đỗ dọc ngõ và trong bãi xe, chỉ dựng trên máy tính
     if (!low) { const T = []; for (const [z, L] of Object.entries(E.kn)) if (z !== 'ven' && z !== 'fullton-regal' && z !== 'dao-ngoc') L.forEach(r => { const a = r[4] * RAD, c = Math.cos(a), s = Math.sin(a); [[r[5], 1], [r[6], -1]].forEach(([q, sg]) => { if (!q) return; const v = sg * (r[3] / 2 + 1.9); for (let u = -r[2] / 2 + 2; u < r[2] / 2 - 2; u += 2.1) if (rnd() < .09) T.push([r[0] + u * c - v * s, r[1] + u * s + v * c, a]); }); });
       { const [a, b, , d] = E.baixe; for (let i = 0; i < 60; i++) { const t = (i % 12 + .5) / 12, v = (Math.floor(i / 12) + .5) / 5; if (rnd() < .6) T.push([a[0] + (b[0] - a[0]) * t + (d[0] - a[0]) * v, a[1] + (b[1] - a[1]) * t + (d[1] - a[1]) * v, 2.2]); } }
-      inst(mergeGeometries([new BoxGeometry(1.55, .42, .72).translate(0, .36, 0), new BoxGeometry(.85, .32, .64).translate(-.08, .72, 0)]), mat(low, { roughness: .4 }), T, (v, i, I) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, -v[2], 0); o3.scale.setScalar(1); I.setColorAt(i, cT.set(['#f4f4f2', '#2b2f33', '#a8adb0', '#b23a32', '#2f5f93', '#e8e6df'][rnd() * 6 | 0])); }); }
+      await instA(mergeGeometries([new BoxGeometry(1.55, .42, .72).translate(0, .36, 0), new BoxGeometry(.85, .32, .64).translate(-.08, .72, 0)]), mat(low, { roughness: .4 }), T, (v, i, I) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, -v[2], 0); o3.scale.setScalar(1); I.setColorAt(i, cT.set(['#f4f4f2', '#2b2f33', '#a8adb0', '#b23a32', '#2f5f93', '#e8e6df'][rnd() * 6 | 0])); }); }
+    if (lau()) await nap();
     /* Paradise Bay: nhà vòm trắng, tháp trượt, máng trượt, ô che nắng */
     { const [x, y, r] = E.vom, vo = mat(low, { color: 0xf6f3ea, roughness: .55, emissive: 0xffe0a8, emissiveIntensity: 0 }), g2 = mat(low, { color: 0xd9d2c2, roughness: .7 }); night.push([vo, 'emissiveIntensity', 0, .35]); put(new Mesh(new CylinderGeometry(r * .96, r * .96, 2.4, 28, 1, true), g2), x, 1.2, y); const e = put(new Mesh(new ConeGeometry(r + 1.2, 4.6, 32), vo), x, 4.6, y); e.scale.y = 1; put(new Mesh(new CylinderGeometry(1.6, 2, 1.4, 12), vo), x, 7.2, y);
       const go = mat(low, { color: 0x9a6b3f, roughness: .9 }), ma = mat(low, { color: 0xe7a93c, roughness: .7 }); [[612, 583, 618, 592, 6], [617, 579, 606, 590, 7.5], [661, 556, 652, 560, 6], [664, 584, 655, 579, 7], [652, 585, 648, 578, 5]].forEach(([a, b, c, d, h], i) => { const D2 = [c - a, d - b], n = [-D2[1] * .45, D2[0] * .45], P = [0, .12, .28, .44, .6, .78, 1].map(t => { const o = Math.sin(t * 9) * (i % 2 ? 1 : -1); return new Vector3(a + D2[0] * t + n[0] * o - OX, h * (1 - t) ** 1.15 + .6, b + D2[1] * t + n[1] * o - OY); }), m = new Mesh(new TubeGeometry(new CatmullRomCurve3(P), low ? 14 : 30, .6, 5), mat(low, { color: ['#f2c32f', '#2f74c9', '#e23b34', '#2aa57a', '#e8772e'][i], roughness: .35 })); m.castShadow = true; S.add(m); put(new Mesh(new BoxGeometry(2.2, h, 2.2), go), a, h / 2, b, .4); put(new Mesh(new ConeGeometry(2.2, 1.8, 4), ma), a, h + 1.1, b, .4 + Math.PI / 4); });
       const ho = E.water.find(w => w[0] === 'lake')[1], O = []; ho.forEach((h, i) => { const q = ho[(i + 1) % ho.length], l = Math.hypot(q[0] - h[0], q[1] - h[1]); for (let u = 0; u < l; u += low ? 7 : 3.4) { const nx = -(q[1] - h[1]) / l, ny = (q[0] - h[0]) / l, a = h[0] + (q[0] - h[0]) * u / l, b = h[1] + (q[1] - h[1]) * u / l; for (const o of [-7.5, 7.5]) { const X = a + nx * o, Y = b + ny * o; if (!trong(ho, X, Y) && rnd() < .8) O.push([X + rnd() * 2 - 1, Y + rnd() * 2 - 1]); } } });
-      inst(new ConeGeometry(1.15, .6, 8).translate(0, 1.5, 0), mat(low, { roughness: .8 }), O, (v, i, I) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, rnd() * 6, 0); o3.scale.setScalar(.9 + rnd() * .4); I.setColorAt(i, cT.set(['#c98f4e', '#b87d3f', '#ffffff', '#d8a765'][i % 4])); }); }
+      await instA(new ConeGeometry(1.15, .6, 8).translate(0, 1.5, 0), mat(low, { roughness: .8 }), O, (v, i, I) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, rnd() * 6, 0); o3.scale.setScalar(.9 + rnd() * .4); I.setColorAt(i, cT.set(['#c98f4e', '#b87d3f', '#ffffff', '#d8a765'][i % 4])); }); }
+    if (lau()) await nap();
     // Cầu qua kênh The Venice, cầu đi bộ sang K-Town, cầu qua sông Bắc Hưng Hải
     const cau = (a, b, y0, w, c, tru) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), t = Math.atan2(dz, dx), N = tru ? 14 : 8; for (let i = 0; i < N; i++) { const u = (i + .5) / N, h = y0 * (tru ? Math.min(1, Math.sin(Math.PI * u) * 1.9) : Math.sin(Math.PI * u)) + .9, x = a[0] + dx * u, z = a[1] + dz * u; B(x, z, t, l / N + .25, w, h - .6, h, c, tru === 2 ? '#6a6f72' : '#efe9dc'); for (const o of [-1, 1]) B(x - Math.sin(t) * o * (w / 2 - .15), z + Math.cos(t) * o * (w / 2 - .15), t, l / N + .25, .25, h, h + .8, '#f3eddf'); if (tru && i % 3 === 1) B(x, z, t, .9, w * .7, 0, h - .6, '#cfc8b8'); } };
     E.cauV.forEach(([a, b]) => cau(a, b, 1.5, 2.2, '#e8dcc4')); cauDongTay({ S, low, night, mat, box }, E.cauDT); cau(...E.cauS, 2.2, 8, '#b9b5aa', 2);
+    if (lau()) await nap();
     // Tháp đồng hồ cuối kênh The Venice
     { const [a, b] = E.dong, br = mat(low, { color: 0xb4553a, roughness: .8, emissive: 0xff9a4a, emissiveIntensity: 0 }), kem = mat(low, { color: 0xf2e6cf, roughness: .7, emissive: 0xffc06a, emissiveIntensity: 0 }); night.push([br, 'emissiveIntensity', 0, .28], [kem, 'emissiveIntensity', 0, .6]); put(new Mesh(new BoxGeometry(3.6, 17, 3.6), br), a, 8.5, b, .4); put(new Mesh(new BoxGeometry(4.2, 4, 4.2), kem), a, 19, b, .4); put(new Mesh(new BoxGeometry(4.8, .6, 4.8), kem), a, 21.2, b, .4); put(new Mesh(new ConeGeometry(3, 6, 4), mat(low, { color: 0x3f7f72, roughness: .7 })), a, 24.5, b, .4 + Math.PI / 4); }
+    if (lau()) await nap();
     // Vinschool: hai khối tròn mái vườn ở phía đông
     for (const [x, y, r] of [[787, 380, 8.5], [803, 380, 10]]) { const t = mat(low, { color: 0xefe9dd, roughness: .7, emissive: 0xffca7a, emissiveIntensity: 0 }); night.push([t, 'emissiveIntensity', 0, .25]); put(new Mesh(new CylinderGeometry(r, r, 4.6, 26), t), x, 2.3, y); put(new Mesh(new CylinderGeometry(r - .5, r - .5, .3, 26), mat(low, { color: 0xc9b6bd })), x, 4.75, y); put(new Mesh(new CylinderGeometry(r * .34, r * .34, .4, 16), mat(low, { color: 0x6f9a52 })), x, 4.95, y); }
+    if (lau()) await nap();
     // Nhà xưởng và nhà mái trắng phía tây, ngoài ranh khu
     E.xuong.forEach(() => { [[309, 478, 66, 30, 13], [303, 497, 66, 24, 12], [318, 528, 66, 34, 16], [303, 538, 66, 24, 10]].forEach(([x, y, a, L, W]) => B(x, y, a * RAD, L, W, 0, 3.4, '#b9bec4', '#5f6fa0')); }); { const [x, y, L, W, a] = E.sanh; B(x, y, a * RAD, L - 3, W - 3, 0, 3.6, '#dfe3e4'); B(x, y, a * RAD, L, W, 3.6, 4.4, '#f6f6f2', '#ffffff'); }
+    if (lau()) await nap();
     // Nhà trong làng chưa có số liệu từng căn: rải minh họa
     { const H = []; E.lang.forEach(P => { const xs = P.map(v => v[0]), ys = P.map(v => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), n = (x1 - x0) * (y1 - y0) / (low ? 90 : 40); for (let i = 0; i < n; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (trong(P, x, y)) H.push([x, y, rnd() < .6 ? .25 : 1.8]); } });
       const I = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, .5, 0), new MeshLambertMaterial(), H.length); H.forEach((v, i) => { o3.position.set(v[0] - OX, 0, v[1] - OY); o3.rotation.set(0, v[2] + rnd() * .3, 0); o3.scale.set(2.6 + rnd() * 2.2, 2 + rnd() * 2.6, 2 + rnd() * 1.4); o3.updateMatrix(); I.setMatrixAt(i, o3.matrix); I.setColorAt(i, cT.set(['#c6bda9', '#b5ab98', '#a5695a', '#cfc6b6', '#98a0a4', '#b08a74', '#8b5d50'][rnd() * 7 | 0])); }); I.castShadow = I.receiveShadow = true; S.add(I); }
@@ -136,5 +145,5 @@ export const CF = {
   nkz: {},
   marks: E => [['Ecopark, cách khoảng 4 km', E[0], E[1], 74, 2], ['Paradise Bay', 612, 512, 14, 1], ['Hồ Đảo Ngọc', 262, 352, 3], ['The Venice', 735, 655, 9, 1], ['Cầu đi bộ Đông Tây', 682, 716, 17], ['Vinschool', 778, 394, 10], ['Ocean Park 2', 800, 900, 30, 1], ['Vành đai 3.5', 860, 618, 3, 1], ['Đại lộ Bốn Mùa', 515, 548, 3, 1], ['Đại lộ Hừng Đông', 520, 344, 3], ['Sông Bắc Hưng Hải', 480, 212, 3, 1], ['The CityOn, các giai đoạn sau', 830, 500, 3], ['Cầu Hừng Đông', 731, 152, 6], ['Quốc lộ 5', 1000, -265, 3, 1], ['Đường sắt Hà Nội – Hải Phòng', 905, -249, 3]],
   matnha: (t, low) => matnha(low),
-  khoinha(t, D, low) { const E = D.env, z = t.z, [f, r] = dung(z, E.kn[z] || [], low, E.nt[z]), [h, v] = ranh(E.ranh[z]); return [f, r, 7.5, [], h, v]; }
+  async khoinha(t, D, low) { const E = D.env, z = t.z, [f, r] = await dung(z, E.kn[z] || [], low, E.nt[z]), [h, v] = ranh(E.ranh[z]); return [f, r, 7.5, [], h, v]; }
 };
