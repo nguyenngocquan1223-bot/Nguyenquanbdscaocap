@@ -127,7 +127,7 @@ export function nhaxe(low) {
   } };
 }
 export async function world(S, R, D, low) {
-  const E = D.env, water = E.water.map(([k, p, h]) => [k, spline(p), (h || []).map(q => spline(q))]), roads = E.roads.map(([w, p]) => [w, spline(p, false)]).sort((a, b) => a[0] - b[0]), hw = spline(E.hw, false);
+  const E = D.env, water = E.water.map(([k, p, h]) => [k, spline(p), (h || []).map(q => spline(q))]), roads = E.roads.map(([w, p, gom]) => [w, spline(p, false), gom]).sort((a, b) => a[0] - b[0]), hw = spline(E.hw, false);
   const night = []; // [đối tượng, thuộc tính, ngày, đêm]
   /* 1. Mặt đất */
   const GW = Math.round(Math.min(low ? 2048 : 4096, Math.sqrt((low ? 3.38e6 : 13.5e6) * RW / RH))), k = GW / RW, GH = Math.round(RH * k), [gc, g] = mkc(GW, GH);
@@ -234,7 +234,7 @@ export async function world(S, R, D, low) {
   /* 6. Công trình riêng */
   const gen = await facade(['#f3efe6', '#cfc8ba', '#4f6473', '#f3efe6'], false, low), F = new Geo(), V = new Geo(), GL = new Geo(), w3 = [1, 1, 1], L2 = P => P.map(p => [p[0] - OX, p[1] - OY]), ins = (P, d) => { const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]); return P.map(p => { const l = Math.hypot(p[0] - c[0], p[1] - c[1]); return [c[0] + (p[0] - c[0]) * (1 - d / l), c[1] + (p[1] - c[1]) * (1 - d / l)]; }); };
   const vault = [], xe = nhaxe(low);
-  const khoi = ([nm, ty, fl, P, q0 = -.72]) => { const p = L2(P), H = fl * FL * 1.15;
+  const khoi = ([nm, ty, fl, P, q0 = -.72]) => { if (ty === 'rieng') return; /* khu.js tự dựng */ const p = L2(P), H = fl * FL * 1.15;
     if (ty === 'school' || ty === 'uni') { const rc = ty === 'uni' ? col('#b9bcbb') : [col('#e07b3a'), col('#4a7fb5'), col('#d9d4c8')][nm.length % 3], c = p.reduce((a, v) => [a[0] + v[0] / 4, a[1] + v[1] / 4], [0, 0]); p.forEach((a, i) => { if (i === 3 && ty === 'school') return; const b = p[(i + 1) % 4], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), an = Math.atan2(dz, dx), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, dl = Math.hypot(c[0] - mx, c[1] - mz), wd = Math.min(6.5, l * .3); box(F, V, mx + (c[0] - mx) / dl * 3.6, mz + (c[1] - mz) / dl * 3.6, an, l - 5, wd, 0, H, w3, rc); });
       if (nm === 'VinUni') { const iv = col('#f7f3ea'), gr = col('#cfd0cb'); [[17, 0, 11], [13, 11, 15], [9.5, 15, 23], [7, 23, 29], [4.6, 29, 34]].forEach(([w, a, b]) => { box(w > 9 ? F : V, V, c[0], c[1], .5, w, w, a, b, w > 9 ? w3 : iv, gr); box(V, V, c[0], c[1], .5, w + .8, w + .8, b - .5, b, iv, gr); }); vault.push(['cone', c[0], 39, c[1], 2.2, 10, '#f3ead6'], ['cone', c[0], 45.5, c[1], .7, 5, '#e0b04a']); } }
     else if (ty === 'park') xe.add(p, nm);
@@ -262,7 +262,7 @@ export async function world(S, R, D, low) {
   await nap(); if (CF.rieng) await CF.rieng({ S, water, instA, mat, low, night, Geo, col, box, rect, tex, mkc, rnd, E, along, inst, spline, vm: vt, o3, cT, free, tree });
   // Đèn đường, đèn bờ hồ: chỉ hiện lúc hoàng hôn
   await nap();
-  const lp = [], lamp = (x, y, h) => inP(SITE, x, y) && lp.push(x - OX, h, y - OY); roads.forEach(([w, p]) => along(p, w / 2 + 1.4, low ? 13 : 8.5, (x, y) => lamp(x, y, 3.2))); [-10, 10].forEach(o2 => along(hw, o2, 13, (x, y) => lamp(x, y, 4))); water.forEach(([n2, p]) => { if (!TN[n2]) [-7, 7].forEach(o2 => along([...p, p[0]], o2, n2 === 'lagoon' ? 7 : 10, (x, y) => { if (!inP(p, x, y)) lamp(x, y, 1.6); })); });
+  const lp = [], lamp = (x, y, h) => inP(SITE, x, y) && lp.push(x - OX, h, y - OY); roads.forEach(([w, p, gom]) => gom || along(p, w / 2 + 1.4, low ? 13 : 8.5, (x, y) => lamp(x, y, 3.2))); /* đường gom nằm sát đường chính, dùng chung đèn */ [-10, 10].forEach(o2 => along(hw, o2, 13, (x, y) => lamp(x, y, 4))); water.forEach(([n2, p]) => { if (!TN[n2]) [-7, 7].forEach(o2 => along([...p, p[0]], o2, n2 === 'lagoon' ? 7 : 10, (x, y) => { if (!inP(p, x, y)) lamp(x, y, 1.6); })); });
   nk0.lamps.forEach(([x, z, h]) => lp.push(x, h, z));
   const [ac, ax] = mkc(64, 64), ag = ax.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 'rgba(255,244,214,1)'], [.14, 'rgba(255,214,140,.9)'], [.4, 'rgba(255,160,60,.28)'], [1, 'rgba(255,140,40,0)']].forEach(v => ag.addColorStop(...v)); ax.fillStyle = ag; ax.fillRect(0, 0, 64, 64);
   const lg = new BufferGeometry(); lg.setAttribute('position', new Float32BufferAttribute(lp, 3)); const lm = new PointsMaterial({ map: tex(ac), size: low ? 40 : 30, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false }); const lpt = new Points(lg, lm); lpt.renderOrder = 6; lpt.frustumCulled = false; S.add(lpt); night.push([lm, 'opacity', 0, .85]);

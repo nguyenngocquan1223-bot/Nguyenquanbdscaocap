@@ -5,22 +5,24 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { nap, lau } from '../ban-do-ocean-park-1/nhip.js';
 import { matnha, dung, ranh, cauDongTay } from '../ban-do-ocean-park-2/nha.js';
 import * as O2 from './ocp2.js';
+import * as VC from '../ban-do-ocean-park-2/vincom.js';
 
 const [OX, OY] = [600, 480], ECO = [-874, 372]; // Ecopark ở phía tây, cách khoảng 4–5 km
 const rx = (x, y, a, L, W) => { const c = Math.cos(a), s = Math.sin(a); return [[-L / 2, W / 2], [L / 2, W / 2], [L / 2, -W / 2], [-L / 2, -W / 2]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]); };
 const trong = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
 const noi = (P, d) => { const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]); return P.map(p => { const l = Math.hypot(p[0] - c[0], p[1] - c[1]); return [c[0] + (p[0] - c[0]) * (1 + d / l), c[1] + (p[1] - c[1]) * (1 + d / l)]; }); };
+const V2 = [66, 322]; // dời Vincom và ngã tư từ hệ Ocean Park 2 sang
 const RAD = Math.PI / 180, nam2 = (x, y) => y > 745 && x > 40 && x < 1240 && y < 1440; // vùng Ocean Park 2
 
 export const CF = {
-  O: [OX, OY], R: [150, -290, 900, 1086], eco: ECO,
+  O: [OX, OY], R: [150, -290, 900, 1116], eco: ECO,
   // tường, trụ, kính, lan can, màu nhấn
   STYLE: {
     mel: ['#d9cfc2', '#5b4b41', '#41505b', '#f0e8dc', '#8a5f45'], cty: ['#e6e4de', '#56626a', '#4a6472', '#f6f4ee', '#3a7ca5'],
     'vinh-xanh': ['', '', '', '#fff', '#2f9a72'], 'dao-ngoc': ['', '', '', '#fff', '#2f8fa8'], 'vinh-tay': ['', '', '', '#fff', '#c98a3a'], 'thoi-dai': ['', '', '', '#fff', '#b0603c'], 'anh-duong': ['', '', '', '#fff', '#dba12c'], 'thien-duong': ['', '', '', '#fff', '#3f7fc0'], bien: ['', '', '', '#fff', '#4a9ab5'], ven: ['', '', '', '#fff', '#c2547a'], 'fullton-edition': ['', '', '', '#fff', '#7a5c8f'], 'fullton-regal': ['', '', '', '#fff', '#5c4a78']
   },
   FIN: { mel: 2, cty: 2 },
-  SITE: [[172, 420], [172, 212], [176, 140], [420, 128], [545, 96], [604, -44], [640, -150], [716, -262], [930, -262], [958, -70], [990, 140], [1022, 300], [1024, 520], [960, 630], [800, 722], [700, 760], [600, 772], [400, 774], [262, 650], [200, 520]],
+  SITE: [[172, 420], [172, 212], [176, 140], [420, 128], [545, 96], [604, -44], [640, -150], [716, -262], [930, -262], [958, -70], [990, 140], [1022, 300], [1024, 520], [960, 630], [800, 722], [712, 762], [664, 806], [500, 806], [470, 786], [400, 778], [262, 650], [200, 520]],
   cl: [],
   thuyen: [[250, 375], [226, 408], [322, 350], [400, 345], [600, 480], [622, 520], [690, 674], [760, 648], [835, 600], [560, 250], [640, 236]],
 
@@ -45,22 +47,24 @@ export const CF = {
     // Quảng trường The Venice và bãi xe phía đông
     fill(E.qtv, '#e6dac4'); fill(E.baixe, '#8b8f90'); { const [a, b, c, d] = E.baixe; for (let i = 1; i < 9; i++) { const t = i / 9, m = (p, q) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; duong([m(a, b), m(d, c)], .4, '#dfe2e0'); } }
   },
-  nen2({ g, k, X, Y, E }) {
+  nen2(c) {
+    const { g, k, X, Y, E } = c; VC.nen(c, ...V2);
     { const [x, y] = E.vx; for (const [r, c] of [[14, '#d3ccbc'], [12.4, '#62676b'], [7.6, '#d3ccbc'], [6.8, '#6f9d4d'], [2.6, '#d9a441']]) { g.beginPath(); g.arc(X(x), Y(y), r * k, 0, 7); g.fillStyle = c; g.fill(); } }
     { const [x, y] = E.hoa, r = 8; g.save(); g.translate(X(x), Y(y)); g.beginPath(); g.arc(0, 0, r * k, 0, 7); g.fillStyle = '#efe6d2'; g.fill(); for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * 6.283); g.beginPath(); g.ellipse(0, -r * .55 * k, r * .2 * k, r * .42 * k, 0, 0, 7); g.fillStyle = i % 2 ? '#b9a27e' : '#d7c6a4'; g.fill(); g.restore(); } g.restore(); }
   },
   dem({ n, nk, RX, RY, E }) {
     n.shadowBlur = 0; const p = (P, c) => { n.beginPath(); P.forEach((v, i) => n[i ? 'lineTo' : 'moveTo']((v[0] - RX) * nk, (v[1] - RY) * nk)); n.closePath(); n.fillStyle = c; n.fill(); }, l = (P, w, c) => { n.beginPath(); P.forEach((v, i) => n[i ? 'lineTo' : 'moveTo']((v[0] - RX) * nk, (v[1] - RY) * nk)); n.strokeStyle = c; n.lineWidth = w * nk; n.stroke(); };
     Object.entries(E.ranh).forEach(([z, P]) => p(P, z === 'ven' ? '#9a5f26' : z === 'dao-ngoc' ? '#17200f' : '#2a210f')); E.dno.forEach(([w, P]) => l(P, w + 2, '#7d4d1e')); for (const L of Object.values(E.kn)) L.forEach(r => p(rx(r[0], r[1], r[4] * RAD, r[2], r[3]), '#1c1108'));
-    E.cv.forEach(P => p(P, '#3c2c12')); p(E.pb, '#3a2c14'); p(E.qtv, '#8a5a24');
+    VC.dem({ n, nk, RX, RY }, ...V2); E.cv.forEach(P => p(P, '#3c2c12')); p(E.pb, '#3a2c14'); p(E.qtv, '#8a5a24');
   },
   chiem({ op, o, rect, E }) {
     Object.entries(E.ranh).forEach(([z, p]) => { if (z !== 'dao-ngoc') { op(p, 1); o.fill(); } }); Object.values(E.nt).forEach(L => L.forEach(([x, y, a]) => { op(rect(x, y, a * RAD, 6.4, 7), 1); o.fill(); }));
     E.kn['dao-ngoc'].forEach(r => { op(rect(r[0], r[1], r[4] * RAD, r[2] + 2, r[3] + 2), 1); o.fill(); }); E.dno.forEach(([w, p]) => { op(p); o.lineWidth = w + 1.6; o.stroke(); }); E.dx.forEach(p => { op(p); o.lineWidth = 4; o.stroke(); });
-    op(E.pb, 1); o.fill(); op(E.baixe, 1); o.fill(); op(E.qtv, 1); o.fill(); E.xuong.forEach(p => { op(p, 1); o.fill(); }); op(rect(...E.sanh.slice(0, 2), E.sanh[4] * RAD, E.sanh[2] + 8, E.sanh[3] + 8), 1); o.fill(); o.beginPath(); o.arc(E.vx[0] - CF.R[0], E.vx[1] - CF.R[1], 14, 0, 7); o.fill();
+    op(E.pb, 1); o.fill(); op(E.baixe, 1); o.fill(); op(E.qtv, 1); o.fill(); E.xuong.forEach(p => { op(p, 1); o.fill(); }); op(rect(...E.sanh.slice(0, 2), E.sanh[4] * RAD, E.sanh[2] + 8, E.sanh[3] + 8), 1); o.fill(); o.beginPath(); o.arc(E.vx[0] - CF.R[0], E.vx[1] - CF.R[1], 14, 0, 7); o.fill(); VC.chiem({ op, o }, ...V2); O2.DAY.forEach(r => { op(rect(r[0], r[1], r[4] * RAD, r[2] + 2, r[3] + 2), 1); o.fill(); });
     { const [a, b] = E.cauDT, l = Math.hypot(b[0] - a[0], b[1] - a[1]); op(rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0]), l + 17, 17), 1); o.fill(); }
   },
   cay({ add, scat, inP, rnd, low, tp, pp, free, along, E }) {
+    VC.cay({ tp, low, rnd, along }, ...V2);
     const q = low ? .55 : 1, tha = (P, den, loai = tp, s0 = .7, ok = () => true) => { const xs = P.map(v => v[0]), ys = P.map(v => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), n = (x1 - x0) * (y1 - y0) * den * q; for (let i = 0; i < n; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (inP(P, x, y) && ok(x, y)) loai.push([x, y, s0 + rnd() * .55]); } };
     const nkg = (x, y) => !E.nk.some(v => Math.hypot(v[1] - x, v[2] - y) < Math.max(v[3], v[4]) * .62 + 1.5), ho = E.water.find(w => w[0] === 'lake')[1], xa = (x, y) => nkg(x, y) && !inP(ho, x, y) && !ho.some(h => Math.hypot(h[0] - x, h[1] - y) < 11) && Math.hypot(x - E.vom[0], y - E.vom[1]) > 17;
     E.cv.forEach(p => tha(p, .05, tp, .65, nkg)); tha(E.pb, .034, tp, .8, xa); tha(E.pb, .016, pp, .95, (x, y) => nkg(x, y) && !inP(ho, x, y) && Math.hypot(x - E.vom[0], y - E.vom[1]) > 17);
@@ -69,7 +73,9 @@ export const CF = {
     along(E.roads[0][1], 0, low ? 9 : 5, (x, y) => Math.hypot(x - E.vx[0], y - E.vx[1]) > 15 && tp.push([x, y, .75 + rnd() * .3])); along([[462, 375], [500, 359], [541, 341], [568, 329]], 1.6, low ? 7 : 3.4, (x, y) => tp.push([x, y + rnd() * 2, .9 + rnd() * .4]));
     for (let i = 0; i < 10; i++) { const a = i * .628; pp.push([E.vx[0] + Math.cos(a) * 4.6, E.vx[1] + Math.sin(a) * 4.6, .9]); }
   },
-  async rieng({ S, mat, low, night, Geo, col, box, rnd, E, inst, instA, vm, o3, cT }) {
+  async rieng({ S, mat, low, night, Geo, col, box, tex, mkc, rnd, E, inst, instA, spline, vm, o3, cT }) {
+    VC.khoi({ S, mat, low, night, col, tex, mkc, box, spline, rnd }, ...V2);
+    if (lau()) await nap();
     const put = (e, x, y, z, ry = 0) => { e.position.set(x - OX, y, z - OY); e.rotation.y = ry; e.castShadow = true; e.receiveShadow = true; S.add(e); return e; }, V = new Geo(), B = (x, y, a, L, W, h0, h1, c, t) => box(V, V, x - OX, y - OY, a, L, W, h0, h1, col(c), col(t || c));
     if (lau()) await nap();
     // Cây trên vỉa hè từng dãy
@@ -110,7 +116,7 @@ export const CF = {
   xq: {
     tam: [600, 480], vanh: [560, 640], mep: () => false, tranh: (x, y) => nam2(x, y),
     // Sông, Quốc lộ 5, Tỉnh lộ 385, đường sắt: tim đường theo OpenStreetMap; ngoài vùng có số liệu thì kéo theo hướng chung
-    out: ext => [[14, ext([[-1382, 1126], [-630, 1033], [60, 842], [162, 833], [215, 828]], 2600).slice(0, -1)], [14, [[985, 500], [1060, 430], [1159, 361], [1262, 268]]], [13, [[600, 742], [625, 799], [700, 980], [755, 1106]]], [7, [[884, -252], [893, -262]]], [14, [[-3200, -3300], [-1229, -2060], [-686, -1830], [424, -980], [766, -455], [990, -279], [1023, -237], [1083, -106], [1273, 291], [1353, 444], [1700, 820], [2211, 1150], [3226, 1596], [4700, 2300]]]],
+    out: ext => [[14, ext([[-1382, 1126], [-630, 1033], [60, 842], [162, 833], [215, 828]], 2600).slice(0, -1)], [14, [[985, 500], [1060, 430], [1159, 361], [1262, 268]]], [16, [[604.6, 746.5], [631.2, 808.3], [657.6, 869.7]]], [13, [[657.6, 869.7], [700, 980], [755, 1106]]], [7, [[884, -252], [893, -262]]], [14, [[-3200, -3300], [-1229, -2060], [-686, -1830], [424, -980], [766, -455], [990, -279], [1023, -237], [1083, -106], [1273, 291], [1353, 444], [1700, 820], [2211, 1150], [3226, 1596], [4700, 2300]]]],
     river: [[-4634, -3978], [-3502, -2719], [-2873, -1551], [-2156, -1013], [-1574, -474], [-2247, 694], [-2516, 1320], [-2234, 2522], [-1975, 4101], [-1834, 5522]],
     canal: [[-1850, 30], [-1354, 27], [-1236, 46], [-1110, 110], [-987, 167], [-851, 186], [-782, 192], [-649, 171], [-508, 144], [-378, 120], [-254, 80], [-189, 52], [-115, 60], [-93, 128], [-64, 174], [73, 155], [146, 170], [282, 173], [351, 176], [420, 190], [491, 206], [559, 217], [624, 215], [681, 181], [746, 155], [813, 180], [871, 225], [921, 274], [971, 319], [1026, 369], [1073, 420], [1110, 479], [1204, 580], [1305, 676], [1388, 792], [1419, 928], [1455, 1057], [1522, 1173], [1595, 1284], [1750, 1550], [2166, 2222], [3066, 3722]],
     lanes: [[[-709, 765], [-630, 1033], [-497, 1375], [-234, 2222], [-134, 3922]], [[-1194, -96], [-1034, 622], [-834, 1082]], [[1106, 1064], [1366, 1022], [1640, 830]], [[655, -544], [702, -458], [851, -287], [952, -222], [1046, -177], [1619, -129], [2400, -140]]],
@@ -121,7 +127,7 @@ export const CF = {
     cum: O2.THAP,
     ve({ g, k, X, Y, P, ln, det }) {
       { const R = [[-3200, -3250], [-1229, -2032], [-686, -1792], [424, -942], [715, -432], [864, -272], [1030, -177], [1638, -121], [2840, -487], [3904, -476], [4673, -101]]; ln(R, 7, '#9a9482'); ln(R, 2, '#5d5851'); }
-      const to = (p, c) => { P(p, 1); g.fillStyle = c; g.fill(); }; to([[80, 822], [330, 772], [600, 752], [760, 700], [900, 610], [950, 690], [985, 694], [1028, 792], [1064, 942], [1106, 1064], [1138, 1194], [1226, 1286], [1056, 1382], [946, 1420], [411, 1412], [328, 1322], [184, 1012]], '#8f9484'); O2.NUOC.forEach(p => to(p, '#4f97a5')); O2.CT.forEach(p => to(p.slice(0, 4), '#d8d2c4'));
+      const to = (p, c) => { P(p, 1); g.fillStyle = c; g.fill(); }; to([[80, 822], [330, 772], [600, 752], [760, 700], [900, 610], [950, 690], [985, 694], [1028, 792], [1064, 942], [1106, 1064], [1138, 1194], [1226, 1286], [1056, 1382], [946, 1420], [411, 1412], [328, 1322], [184, 1012]], '#8f9484'); O2.NUOC.forEach(p => to(p, '#4f97a5')); [...O2.CT, VC.SAN.map(p => [p[0] + V2[0], p[1] + V2[1]])].forEach(p => to(p.filter(q => q.length), '#d8d2c4'));
       if (det) O2.DAY.forEach(([x, y, L, W, a]) => { g.save(); g.translate(X(x), Y(y)); g.rotate(a * RAD); g.fillStyle = '#c9c2b2'; g.fillRect(-(L / 2 + 1.2) * k, -(W / 2 + 1.2) * k, (L + 2.4) * k, (W + 2.4) * k); g.restore(); });
     },
     veDem({ g, k, X, Y, rnd, pick }) { O2.DAY.forEach(([x, y, L, W, d]) => { const a = d * RAD, c = Math.cos(a), s = Math.sin(a); for (let u = -L / 2; u < L / 2; u += 5) for (const v of [-6, 6]) { if (rnd() < .45) continue; g.globalAlpha = .4 + rnd() * .5; g.fillStyle = pick(['#ffca7a', '#ffb65c', '#ffe2b0']); g.fillRect(X(x + u * c - v * s), Y(y + u * s + v * c), Math.max(1, 1.5 * k), Math.max(1, 1.5 * k)); } }); g.globalAlpha = 1; },
@@ -143,7 +149,7 @@ export const CF = {
   goc: { song: [[612, 760, 105], [610, 520, 4]], dao: [[300, 560, 120], [300, 340, 2]], masteri: [[235, 640, 110], [410, 570, 24]], venice: [[610, 800, 78], [730, 655, 4]], fullton: [[905, 70, 130], [800, -80, 4]] },
   land: ['paradise-bay', 'the-venice', 'ho-dao-ngoc', 'vinschool', 'k-town'],
   nkz: {},
-  marks: E => [['Ecopark, cách khoảng 4 km', E[0], E[1], 74, 2], ['Paradise Bay', 612, 512, 14, 1], ['Hồ Đảo Ngọc', 262, 352, 3], ['The Venice', 735, 655, 9, 1], ['Cầu đi bộ Đông Tây', 682, 716, 17], ['Vinschool', 778, 394, 10], ['Ocean Park 2', 800, 900, 30, 1], ['Vành đai 3.5', 860, 618, 3, 1], ['Đại lộ Bốn Mùa', 515, 548, 3, 1], ['Đại lộ Hừng Đông', 520, 344, 3], ['Sông Bắc Hưng Hải', 480, 212, 3, 1], ['The CityOn, các giai đoạn sau', 830, 500, 3], ['Cầu Hừng Đông', 731, 152, 6], ['Quốc lộ 5', 1000, -265, 3, 1], ['Đường sắt Hà Nội – Hải Phòng', 905, -249, 3]],
+  marks: E => [['Ecopark, cách khoảng 4 km', E[0], E[1], 74, 2], ['Paradise Bay', 612, 512, 14, 1], ['Hồ Đảo Ngọc', 262, 352, 3], ['The Venice', 735, 655, 9, 1], ['Cầu đi bộ Đông Tây', 682, 716, 17], ['Vincom Mega Mall', 574, 789, 13, 1], ['Vinschool', 778, 394, 10], ['Ocean Park 2', 800, 900, 30, 1], ['Vành đai 3.5', 860, 618, 3, 1], ['Đại lộ Bốn Mùa', 515, 548, 3, 1], ['Đại lộ Hừng Đông', 520, 344, 3], ['Sông Bắc Hưng Hải', 480, 212, 3, 1], ['The CityOn, các giai đoạn sau', 830, 500, 3], ['Cầu Hừng Đông', 731, 152, 6], ['Quốc lộ 5', 1000, -265, 3, 1], ['Đường sắt Hà Nội – Hải Phòng', 905, -249, 3]],
   matnha: (t, low) => matnha(low),
   async khoinha(t, D, low) { const E = D.env, z = t.z, [f, r] = await dung(z, E.kn[z] || [], low, E.nt[z]), [h, v] = ranh(E.ranh[z]); return [f, r, 7.5, [], h, v]; }
 };
