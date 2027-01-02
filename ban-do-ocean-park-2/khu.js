@@ -184,7 +184,7 @@ export const CF = {
   TYPES: { a: 'mọi loại', 0: 'Studio', 1: '1PN và 1PN+1', 2: '2PN và 2PN+1', 3: '3PN trở lên', lk: 'liền kề', sh: 'shophouse', bt: 'biệt thự' },
   HANG: [['a', 'Mọi loại'], ['0', 'Studio'], ['1', '1PN, 1PN+1'], ['2', '2PN, 2PN+1'], ['3', '3PN trở lên']],
   HANGTT: [['lk', 'Liền kề'], ['sh', 'Shophouse'], ['bt', 'Biệt thự']],
-  gia: 'giá rao', dv: 'nơi', khu2: true,
+  gia: 'giá tham khảo', dv: 'nơi', khu2: true,
   chung: () => 'cả dự án',
   ten: (n, hep) => n.replace('LUMIÈRE ', '').replace(/^The /, '').replace('Masteri ', '').replace(' Square', hep ? '' : ' Square'),
   bong: [640, 500], gh: [590, 460], toaEco: 'TR-N3',
