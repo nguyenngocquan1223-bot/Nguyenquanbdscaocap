@@ -1,4 +1,4 @@
-// Nhà thấp tầng Ocean Park 2 và Ocean Park 3: liền kề, shophouse, song lập, đơn lập dựng theo từng dãy trên tổng mặt bằng.
+// Nhà thấp tầng của cả ba khu Ocean Park: liền kề, shophouse, song lập, đơn lập dựng theo từng dãy trên tổng mặt bằng.
 // Mặt tiền vẽ bằng canvas, gom vào một tấm ảnh dùng chung cho mọi phân khu nên nhẹ máy.
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Color, ShapeUtils, Vector2, Vector3, Mesh, DoubleSide, SphereGeometry, ConeGeometry, TubeGeometry, CatmullRomCurve3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -111,14 +111,14 @@ export async function dung(z, ROWS, low, lo) {
     });
   };
   for (const r of ROWS) { day(r); if (lau()) await nap(); }
-  // Biệt thự đơn lập Ngọc Trai, Đảo Ngọc: [x, y, góc]; lw, ld là bề ngang và chiều sâu nhà
-  const bietThu = ([x, y, a]) => {
-    const t = a * Math.PI / 180, ux = Math.cos(t), uz = Math.sin(t), nx = -uz, nz = ux, X = x - OX, Z = y - OY, w = K.lw || 4.3, d = K.ld || 3.7, H = 4.2 + rnd() * .3, co = W[rnd() * W.length | 0], rc = RC[rnd() * RC.length | 0].map(v => v * (.9 + rnd() * .2)), P = (u, v, h) => [X + ux * u + nx * v, h, Z + uz * u + nz * v], e = (rnd() * 4 | 0) / 4;
+  // Biệt thự đứng riêng: [x, y, góc] theo cỡ chung lw, ld của phân khu, hoặc [x, y, góc, ngang, sâu] khi có số đo từng nhà (Ocean Park 1)
+  const bietThu = ([x, y, a, lw, ld]) => {
+    const t = a * Math.PI / 180, ux = Math.cos(t), uz = Math.sin(t), nx = -uz, nz = ux, X = x - OX, Z = y - OY, w = lw || K.lw || 4.3, d = ld || K.ld || 3.7, H = 4.2 + rnd() * .3, co = W[rnd() * W.length | 0], rc = RC[rnd() * RC.length | 0].map(v => v * (.9 + rnd() * .2)), P = (u, v, h) => [X + ux * u + nx * v, h, Z + uz * u + nz * v], e = (rnd() * 4 | 0) / 4;
     const S4 = [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]], NN = [[nx, 0, nz], [ux, 0, uz], [-nx, 0, -nz], [-ux, 0, -uz]];
     for (let i = 0; i < 4; i++) { const p = S4[i], q = S4[(i + 1) % 4]; quad(P(...p, .1), P(...q, .1), P(...q, H), P(...p, H), NN[i], i % 2 ? 'E' : 'V', e, e + .25, 0, 1, co, .74); }
-    const ov = .25, T = H + 1.8, rl = .5, E4 = S4.map(([u, v]) => P(u + Math.sign(u) * ov, v + Math.sign(v) * ov, H)), G = P(-rl, 0, T), I = P(rl, 0, T), z8 = [0, 0, 0, 0, 0, 0, 0, 0];
+    const ov = .25, T = H + 1.8, rl = lw ? Math.max(.3, (w - d) / 2) : .5, E4 = S4.map(([u, v]) => P(u + Math.sign(u) * ov, v + Math.sign(v) * ov, H)), G = P(-rl, 0, T), I = P(rl, 0, T), z8 = [0, 0, 0, 0, 0, 0, 0, 0];
     R.quad(E4[0], E4[1], I, G, [nx * .7, .7, nz * .7], z8, rc); R.quad(E4[2], E4[3], G, I, [-nx * .7, .7, -nz * .7], z8, rc); tri(E4[1], E4[2], I, [ux * .7, .7, uz * .7], rc); tri(E4[3], E4[0], G, [-ux * .7, .7, -uz * .7], rc);
-    if (!low && !K.lw) { const Q = (u0, u1, v0, v1) => [[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(v => { const m = P(v[0], v[1], 0); return [m[0], m[2]]; }), q = Q(w / 2, w / 2 + 1.1, -d / 2 + .3, d / 2 - .6); R.ring(q, .1, 1.9, co); R.cap(q, 1.9, [.8, .78, .73]); }
+    if (!low && !K.lw && !lw) { const Q = (u0, u1, v0, v1) => [[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(v => { const m = P(v[0], v[1], 0); return [m[0], m[2]]; }), q = Q(w / 2, w / 2 + 1.1, -d / 2 + .3, d / 2 - .6); R.ring(q, .1, 1.9, co); R.cap(q, 1.9, [.8, .78, .73]); }
   };
   for (const v of lo || []) { bietThu(v); if (lau()) await nap(); }
   return [F.build(), R.build()];

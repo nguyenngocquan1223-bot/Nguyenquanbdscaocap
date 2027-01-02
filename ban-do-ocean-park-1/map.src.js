@@ -52,11 +52,17 @@ const tangM = (t, c, i) => { const v = canhT(t, c), g = v && typeof v[3] !== 'st
 const cungMat = (t, C) => MAT.map((_, i) => [i, Math.max(...C.map(c => tangM(t, c, i)))]).sort((a, b) => a[1] - b[1]).find(x => x[1] < 99);
 const nhieuCanh = t => { const C = t.vl.map(v => v[0]).filter(c => !PHU.includes(c)); return MAT.map((_, i) => { const L = C.filter(c => tangM(t, c, i) < 99); return { i, L, n: Math.max(0, ...L.map(c => tangM(t, c, i))) }; }).sort((a, b) => b.L.length - a.L.length || a.n - b.n)[0]; };
 const dep = t => !st.view || (st.vc.length ? st.vc.every(c => canhT(t, c)) : t.vr === 2);
-const hopGia = t => { const p = price(t); return p ? inK(p) : st.lo == null && st.hi == null && (!t.th || st.type === 'a'); };
+// Phân khu thấp tầng có khoảng hở giữa các loại nhà (ví dụ liền kề 19–22, biệt thự từ 38 tỷ), nên khi xem mọi loại phải dò từng loại chứ không dò khoảng gộp
+const THAP = ['lk', 'sh', 'bt'], hopGia = t => { const p = price(t); if (p && t.th && st.type === 'a') return THAP.some(k => t.p[k] && inK(t.p[k])); return p ? inK(p) : st.lo == null && st.hi == null && (!t.th || st.type === 'a'); };
 const match = t => hopGia(t) && dep(t);
 const nIn = t => t.l.filter(([p, c]) => (st.type === 'a' || String(c) === st.type) && inR(p)).length;
 const gon = x => vn(x, x % 1 ? 1 : 0);
 const lab = p => p ? p[1] === 'k' ? (p[3] === p[4] ? '' : gon(p[3]) + '–') + gon(p[4]) + ' tỷ' : (p[1] === 'o' ? '' : '≈') + vn(p[0]) + ' tỷ' : 'chưa có giá';
+// Khu thấp tầng, khi xem mọi loại: tách nhà ở (liền kề, biệt thự) với shophouse. t.nh đổi chữ "Nhà ở" nơi chỉ có biệt thự thương mại
+const doi = t => { const r = L => gon(Math.min(...L.map(q => q[3]))) + '–' + gon(Math.max(...L.map(q => q[4]))), N = [t.p.lk, t.p.bt].filter(Boolean); return [N.length && [t.nh || 'Nhà ở', r(N)], t.p.sh && ['Shop', r([t.p.sh])]].filter(Boolean); };
+// Loại nhà đang xem không có ở nơi này (xem shophouse thì ẩn nhãn tòa căn hộ, xem 2PN thì ẩn nhãn khu thấp tầng)
+const khac = t => st.type !== 'a' && !t.p[st.type] && ['lk', 'sh', 'bt'].includes(st.type) !== !!t.th || !!t.th && st.type !== 'a' && !t.p[st.type] && !!t.p.a;
+const nhan = t => t.th && st.type === 'a' && t.p.a ? doi(t).map(q => q.join(' ')).join(' · ') + ' tỷ' : lab(price(t));
 function rangeTxt() { const a = st.lo, b = st.hi, f = x => vn(x, x % 1 ? 1 : 0); return a == null && b == null ? '' : a == null ? `dưới ${f(b)} tỷ` : b == null ? `từ ${f(a)} tỷ` : `${f(a)}–${f(b)} tỷ`; }
 
 function wire() {
@@ -106,7 +112,7 @@ function update() {
     else if (!m.length) h = 'Chưa có tòa nào khớp. Anh/Chị nới khoảng giá hoặc bỏ lọc hướng nhìn.';
   }
   $('#hint').innerHTML = h; $('#hint').hidden = !h;
-  $('#list').innerHTML = f ? m.map(t => { const p = price(t), n = r ? nIn(t) : 0; return `<li><button type="button" data-toa="${t.k}"><b>${esc(t.n)}</b><span class="lp">${lab(p)}</span><small>${esc(D.z[t.z].e || D.z[t.z].n)}${r ? ` · ${t.l.length ? n + ' tin rao trong tầm' : p && p[1] === 'k' ? 'khoảng tham khảo' : 'chưa có tin riêng'}` : ''}</small>${st.view ? `<small class="lv">${esc(canhDs(t))}</small>` : ''}</button></li>`; }).join('') : '';
+  $('#list').innerHTML = f ? m.map(t => { const p = price(t), n = r ? nIn(t) : 0; return `<li><button type="button" data-toa="${t.k}"><b>${esc(t.n)}</b><span class="lp">${nhan(t)}</span><small>${esc(D.z[t.z].e || D.z[t.z].n)}${r ? ` · ${t.l.length ? n + ' tin rao trong tầm' : p && p[1] === 'k' ? 'khoảng tham khảo' : 'chưa có tin riêng'}` : ''}</small>${st.view ? `<small class="lv">${esc(canhDs(t))}</small>` : ''}</button></li>`; }).join('') : '';
   $('#listbox h2').textContent = `${CF.khu2 ? 'Nơi' : 'Tòa'} phù hợp, ${st.vc.length ? 'nhìn gần xếp trước' : 'giá từ thấp đến cao'}`;
   $('#listbox').hidden = !f || !m.length;
   panel(); map && map.sync();
@@ -126,7 +132,7 @@ function panel() {
   mini.hidden = !t; el.parentNode.classList.toggle('co-toa', !!t);
   if (!t) { el.innerHTML = $('#ptpl').innerHTML; return; }
   const z = D.z[t.z], p = price(t);
-  mini.innerHTML = `<b>${esc(t.n)}</b> ${lab(p)} <span>Xem ưu, nhược điểm ↓</span>`;
+  mini.innerHTML = `<b>${esc(t.n)}</b> ${nhan(t)} <span>Xem ưu, nhược điểm ↓</span>`;
   const sib = CF.chung(z);
   const row = (k, n) => { const q = t.p[k]; if (!q) return `<tr><th>${n}</th><td colspan="2">Chưa có dữ liệu</td></tr>`;
     if (q[1] === 'k') return `<tr${k === st.type ? ' class="on"' : ''}><th>${n}</th><td><b>${lab(q)}</b></td><td><small>${esc(q[5] || 'khoảng tham khảo')}</small></td></tr>`;
@@ -264,7 +270,7 @@ async function build3d() {
   // Đèn do góc nhìn Ecopark tự bật thì tự tắt khi rời góc đó; khách tự bấm thì giữ nguyên
   let auto = false; const unlit = () => { if (auto) { auto = false; st.dusk = null; map.sync(); } };
   let focus = null, pano = false; const grid = (os, ds) => os.flatMap(o => ds.map(d => [d, o])).sort((a, b) => Math.hypot(a[0], a[1] * 1.2) - Math.hypot(b[0], b[1] * 1.2)), CLOSE = [[0, 6], [0, 24], [0, 42], [0, 60]], NEAR = grid([-26, -14, -5, 4, 14, 24, 34], [0, -14, 14, -26, 26, -38, 38]), WIDE = grid([6, 28, 50, 72, 94, 116], [0, -40, 40, -80, 80]);
-  const SPOT = []; for (const o of [6, 24, 42, 60, 80, 105, 130]) for (const d of [0, -35, 35, -65, 65, -95, 95]) SPOT.push([d, o]); for (const o of [-14, -36]) for (const d of [-60, 60, -95, 95]) SPOT.push([d, o]); SPOT.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1])); for (const d of [-140, 140, -185, 185]) for (const o of [0, 30, 60, -30]) SPOT.push([d, o]); for (const o of [-16, -38, -60]) for (const d of [0, 30, -30, 55, -55, 80, -80, 110, -110]) SPOT.push([d, o]);
+  const SPOT = []; for (const o of [6, 24, 42, 60, 80, 105, 130]) for (const d of [0, -35, 35, -65, 65, -95, 95]) SPOT.push([d, o]); for (const o of [-14, -36]) for (const d of [-60, 60, -95, 95]) SPOT.push([d, o]); SPOT.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1])); for (const d of [-140, 140, -185, 185]) for (const o of [0, 30, 60, -30]) SPOT.push([d, o]); for (const o of [-16, -38, -60]) for (const d of [0, 30, -30, 55, -55, 80, -80, 110, -110]) SPOT.push([d, o]); for (const o of [-90, -115, -140]) for (const d of [0, 45, -45, 90, -90]) SPOT.push([d, o]);
   const shown = [], pos = (e, x, y, a, ax, ay, w, h) => { e.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; shown.push({ e, x, y, a, dx: x - ax, dy: y - ay, w, h }); }, show = (e, on) => { if (e._v !== on) { e._v = on; e.style.visibility = on ? 'visible' : 'hidden'; } };
   const vq = new Vector3();
   function slide() {
@@ -296,15 +302,15 @@ async function build3d() {
     const far = cam.position.distanceTo(C.target) > (W < 700 ? 760 : 660), nOn = Object.values(T).filter(o => o.on).length, gs = Object.values(G);
     for (const g of gs) g.on = false;
     const groups = () => {
-    if (far) for (const g of gs.filter(g => !filtering() || g.n).map(g => { v.copy(g.a).project(cam); g.sy = -v.y; return g; }).sort((a, b) => a.sy - b.sy)) { v.copy(g.a).project(cam); const x0 = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z > 1 || x0 < 0 || x0 > W || y < 0 || y > Hh) continue; let done = false;
-      for (const [dx, off] of SPOT) { if (W < 700 && Math.abs(dx) > 130) continue; const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3 - RM, x0 + dx)); if (y - off - g.h > 1 && put(x - g.w / 2 - 3, y - off - g.h - 1, x + g.w / 2 + 3, y - off + 1)) { done = true; g.on = true; pos(g.e, x - g.w / 2, y - off - g.h, g.a, x0, y, g.w, g.h); if (off > 0) path += `M${x.toFixed(1)} ${(y - off).toFixed(1)}L${x0.toFixed(1)} ${(y + 6).toFixed(1)}`; } if (done) break; } }
+    if (far) for (const g of gs.filter(g => (!filtering() || g.n) && !khac(g.L[0].t)).map(g => { v.copy(g.a).project(cam); g.sy = -v.y; return g; }).sort((a, b) => a.sy - b.sy)) { v.copy(g.a).project(cam); const x0 = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z > 1 || x0 < 0 || x0 > W || y < 0 || y > Hh) continue; let done = false;
+      for (const [dx, off] of SPOT) { if (W < 700 && Math.abs(dx) > 130) continue; const x = Math.max(g.w / 2 + 3, Math.min(W - g.w / 2 - 3 - RM, x0 + dx)); if (y - off - g.h > 1 && y - off < Hh - 4 && put(x - g.w / 2 - 3, y - off - g.h - 1, x + g.w / 2 + 3, y - off + 1)) { done = true; g.on = true; pos(g.e, x - g.w / 2, y - off - g.h, g.a, x0, y, g.w, g.h); if (off > 0 || off <= -90) path += `M${x.toFixed(1)} ${(off > 0 ? y - off : y - off - g.h).toFixed(1)}L${x0.toFixed(1)} ${(y + 6).toFixed(1)}`; } if (done) break; } }
     };
     const chips = () => { const nks = NK.filter(m => { const ok = !focus || m.z === focus; if (!ok) show(m.e, false); return ok; });const nd = cam.position.distanceTo(C.target); for (const m of nks) { let ok = false; if (st.nk && nd < (W < 700 ? 560 : 640)) { const w = m.w || (m.w = m.e.offsetWidth), h = 19; v.copy(m.a).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * Hh; if (v.z < 1 && x > w / 2 && x < W - w / 2 && y > 60 && y < Hh - 4) for (const o of [4, 16, 28]) if (put(x - w / 2 - 1, y - o - h, x + w / 2 + 1, y - o)) { ok = true; pos(m.e, x - w / 2, y - o - h, m.a, x, y, w, h); break; } } show(m.e, ok); } };
     const gz = true; if (W < 700 && gz) groups();
     if (st.nk) chips(); const it = Object.values(T).map(o => { v.copy(o.a).project(cam); return { o, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * Hh, z: v.z, pr: (o.t.k === st.sel ? 100 : 0) + (o.on && filtering() ? 10 : 0) + (o.t.z === focus ? 5 : 0) + (o.t.vr === 2 ? .3 : 0) - v.z }; }).sort((a, b) => b.pr - a.pr);
     for (const i of it) {
       const { o } = i, sel = o.t.k === st.sel, mini = (far || st.nk || focus && o.t.z !== focus && !filtering()) && !sel, w = (mini ? o.wm : o.w) || 60, h = sel ? 32 : mini ? 16 : 21; let ok = false, off = 0, dx = 0; const vis = !pano && !(far && !sel && (!filtering() || nOn > 12)) && !(st.am && !sel) && !(st.nk && !sel && (far || focus && o.t.z !== focus)) && i.z < 1 && i.x > w / 2 && i.x < W - w / 2 && i.y > 40 && i.y < Hh + 10; o.e.classList.toggle('nm', mini); o.e.classList.toggle('gt-cur', !far && !st.nk && o.t.z === focus);
-      if (vis && !(filtering() && !o.on && !sel)) for ([dx, off] of mini ? NEAR : o.t.z === focus ? WIDE : CLOSE) { const x = i.x + dx; if (x > w / 2 && x < W - w / 2 && i.y - off - h > 1 && put(x - w / 2 - 1, i.y - off - h, x + w / 2 + 1, i.y - off)) { ok = true; break; } }
+      if (vis && !(filtering() && !o.on && !sel) && !((khac(o.t) || far && o.t.th) && !sel)) for ([dx, off] of mini ? NEAR : o.t.z === focus ? WIDE : CLOSE) { const x = i.x + dx; if (x > w / 2 && x < W - w / 2 && i.y - off - h > 1 && put(x - w / 2 - 1, i.y - off - h, x + w / 2 + 1, i.y - off)) { ok = true; break; } }
       show(o.e, ok);
       if (ok) { pos(o.e, i.x + dx - w / 2, i.y - off - h, o.a, i.x, i.y, w, h); if (off > 0) path += `M${(i.x + dx).toFixed(1)} ${(i.y - off - 2).toFixed(1)}L${i.x.toFixed(1)} ${i.y.toFixed(1)}`; }
     }
@@ -358,11 +364,11 @@ async function build3d() {
   return {
     sync() {
       const dk = dusk(), sb = $('#sun'); box.classList.toggle('dusk', dk); sb.setAttribute('aria-pressed', dk); sb.setAttribute('aria-label', dk ? 'Tắt đèn, về cảnh ban ngày' : 'Lên đèn, xem cảnh ban đêm'); sb.querySelector('span').textContent = dk ? 'Tắt đèn' : 'Lên đèn';
-      for (const o of Object.values(T)) { o.on = match(o.t); const p = price(o.t); o.e.innerHTML = `<b>${esc(o.t.s || o.t.n)}</b><s>${esc(o.t.s || o.t.k)}</s> <i>${p ? lab(p) : 'chưa có giá'}</i>`; o.e.className = 'gtag' + (filtering() && o.on ? ' lit' : '') + (o.t.k === st.sel ? ' sel' : ''); o.e.setAttribute('aria-label', `${o.t.n}, ${lab(p)}`); }
+      for (const o of Object.values(T)) { o.on = match(o.t); o.e.innerHTML = `<b>${esc(o.t.s || o.t.n)}</b><s>${esc(o.t.s || o.t.k)}</s> <i>${nhan(o.t)}</i>`; o.e.className = 'gtag' + (filtering() && o.on ? ' lit' : '') + (o.t.k === st.sel ? ' sel' : ''); o.e.setAttribute('aria-label', `${o.t.n}, ${nhan(o.t)}`); }
       // Đo cả loạt một lần, tránh bắt trình duyệt dàn lại trang 132 lần mỗi khi chọn tòa
       const A = Object.values(T); A.forEach(o => { o.w = o.e.offsetWidth; }); A.forEach(o => o.e.classList.add('nm')); A.forEach(o => { o.wm = o.e.offsetWidth; }); A.forEach(o => o.e.classList.remove('nm'));
       for (const g of Object.values(G)) { const L = filtering() ? g.L.filter(o => o.on) : g.L, ps = L.map(o => price(o.t)).filter(Boolean), v = ps.map(p => p[0]), a = Math.min(...v), b = Math.max(...v), ap = ps.length && ps.every(p => p[1] !== 'o') ? '≈' : ''; g.n = L.length;
-        g.e.className = 'gz' + (filtering() ? ' lit' : ''); g.e.innerHTML = `<u style="background:${STYLE[g.z][4]}"></u><i>${esc(CF.ten(D.z[g.z].n, W < 700))}</i><b>${g.L[0].t.th ? lab(price(g.L[0].t)) : ps.length && ps.every(p => p[1] === 'k') ? lab(['', 'k', 0, Math.min(...ps.map(p => p[3])), Math.max(...ps.map(p => p[4]))]) : ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() && !g.L[0].t.th ? `<small>${L.length} tòa</small>` : ''}`; }
+        const th = g.L[0].t, hai = th.th && st.type === 'a' && th.p.a; g.e.className = 'gz' + (filtering() ? ' lit' : '') + (hai ? ' hai' : ''); g.e.innerHTML = hai ? `<i><u style="background:${STYLE[g.z][4]}"></u>${esc(CF.ten(D.z[g.z].n, W < 700))}</i><b>${doi(th).map((q, i, L) => `<span>${q[0]} ${q[1]}${i === L.length - 1 ? ' tỷ' : ''}</span>`).join('')}</b>` : `<u style="background:${STYLE[g.z][4]}"></u><i>${esc(CF.ten(D.z[g.z].n, W < 700))}</i><b>${g.L[0].t.th ? lab(price(g.L[0].t)) : ps.length && ps.every(p => p[1] === 'k') ? lab(['', 'k', 0, Math.min(...ps.map(p => p[3])), Math.max(...ps.map(p => p[4]))]) : ps.length ? ap + (vn(a) === vn(b) ? vn(a) : vn(a) + '–' + vn(b)) + ' tỷ' : 'chưa có giá'}</b>${filtering() && !g.L[0].t.th ? `<small>${L.length} tòa</small>` : ''}`; }
       for (const g of Object.values(G)) { g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; }
       const s = T[st.sel]; vong = !!s && !s.t.th; if (s) ring.position.set(s.a.x, 2, s.a.z); for (const o of Object.values(T)) if (o.vien) o.vien.visible = o === s; dirty = true;
     },
