@@ -43,7 +43,7 @@ const cachM = m => !m ? '' : m < 15 ? ', ngay sát' : `, cách khoảng ${m < 99
 const nuocTu = n => !n ? '' : '. Từ xa thấy tháp trượt, mái vòm trước; mặt hồ ' + (n > 90 ? 'gần như bị mái nhà phía trước che' : 'chỉ lộ một phần, từ khoảng tầng ' + n);
 const taCanh = v => (typeof v[3] === 'string' ? v[3] : v[3].map(([a, n]) => `mặt ${gop(a.map(i => MAT[i]))} ${tuT(n)}`).join('; ')) + cachM(v[2]) + nuocTu(v[5]);
 const LICH = ' Lịch bắn pháo hoa đổi theo từng đợt, nên hỏi lại trước khi đi xem.', LUU = { eco: ' Đẹp nhất lúc lên đèn, trời mù thì khó thấy.', phao: LICH, phao2: LICH, phao3: LICH };
-// Câu nhắc lịch bắn chỉ hiện ở điểm đầu tiên trong danh sách. Ba điểm bắn pháo hoa: cầu Đông Tây (phao), tháp đồng hồ The Venice (phao2) và mặt đường Vành đai 3.5 trước Vincom (phao3). Ở tháp thì chùm pháo nâng cao thêm 10 đơn vị để nở phía trên đỉnh tháp
+// Câu nhắc lịch bắn chỉ hiện ở điểm đầu tiên trong danh sách. Ba điểm bắn pháo hoa: cầu Đông Tây (phao), tháp đồng hồ The Venice (phao2) và giữa lòng đường Vành đai 3.5 trước Vincom (phao3). Ở tháp thì chùm pháo nâng cao thêm 10 đơn vị để nở phía trên đỉnh tháp
 const laPhao = c => /^phao\d?$/.test(c), NANG = { phao2: 10 };
 // Cảnh thấy không chắc: [nhãn thay cho mức nhìn, câu dặn thêm]
 const GHI = { 1: ['qua khe', ' Chỉ thấy qua khe giữa các tòa, chỗ bắn lệch vài chục mét là khuất.'], 2: ['sắp bị che', ' Tòa văn phòng đang xây sát điểm bắn, lên cao là che mất hướng này.'], 3: ['', ' Tòa văn phòng đang xây sát điểm bắn, lên cao là che mặt đông bắc.'] }, mucT = v => v[6] && GHI[v[6]][0] || MUC[v[1]];
