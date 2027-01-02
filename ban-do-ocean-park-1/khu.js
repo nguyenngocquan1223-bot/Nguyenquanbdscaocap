@@ -51,7 +51,6 @@ export const CF = {
   HANG: [['a', 'Mọi loại'], ['0', 'Studio'], ['1', '1PN, 1PN+1'], ['2', '2PN, 2PN+1'], ['3', '3PN']],
   gia: 'giá trung bình', dv: 'tòa',
   chung: z => z.n.startsWith('The Sapphire') ? 'cả Sapphire 1 và 2' : 'cả phân khu',
-  chuEco: 'Căn tầng cao ở mặt quay ra cao tốc có thể nhìn xa sang Ecopark, cách khoảng 3–4 km, đẹp nhất lúc lên đèn. Mặt này cũng gần tiếng xe hơn, nên mở cửa nghe thử khi xem căn.',
   ten: (n, hep) => n.replace('LUMIÈRE ', '').replace(/^The /, '').replace('Masteri ', hep ? 'M. ' : 'Masteri '),
   bong: [600, 480], gh: [560, 430], toaEco: 'ZR2',
   nha: (hep, tl) => hep ? [1420, [500, 542], [-.2, .62, .76]] : [tl > 1.6 ? 960 : 1010, [590, 560], [-.3, .47, .83]],
